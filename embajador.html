@@ -3,13 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <title>Urbakasa — Mi pipeline</title>
+<link rel="icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{color-scheme:dark;--paper:#101012;--paper-card:#1E2026;--field:#16171B;--ink:#F4F1EA;--ink-soft:#A9A49A;--line:#2E3038;--brass:#C9A84C;--brass-soft:rgba(201,168,76,.14);--rust:#D9826B;--rust-soft:rgba(217,130,107,.14);--moss:#8FBF8F;--moss-soft:rgba(143,191,143,.13);}
   *{box-sizing:border-box;}
   body{margin:0;background:var(--paper);color:var(--ink);font-family:'Public Sans',sans-serif;}
-  .wrap{max-width:680px;margin:0 auto;padding:28px 20px 60px;}
+  .wrap{max-width:1320px;margin:0 auto;padding:28px 24px 60px;}
+  .uklogo{height:58px;width:auto;display:block;margin:0 0 10px;}
+  .kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;}
+  .kpi{background:var(--field,#16171B);border:1px solid var(--line);border-radius:4px;padding:10px 12px;}
+  .kpi:hover{border-color:var(--brass,#C9A84C);}
+  .kpi .stat-val{font-size:24px;margin:2px 0 0;}
+  .kpi-sub{font-size:11px;color:var(--ink-soft);margin:2px 0 0;}
+  .kpi-tasas{font-size:13px;color:var(--ink-soft);margin:10px 0 0;}
+  .kpi-alertas{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0 0;font-size:13px;color:#D9826B;}
+  .kpi-alertas span{cursor:pointer;text-decoration:underline dotted;}
+  @media (max-width:900px){ .kpis{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  .pipeline-table tr.fila-estado td:first-child{border-left:4px solid var(--fila-color);}
+  .pipeline-table tr.fuera td{opacity:.55;}
+  .aviso-fila{font-size:11px;color:#D9826B;display:block;margin-top:3px;white-space:normal;}
+  .filtro-activo{font-size:12.5px;color:var(--ink-soft);margin:0 0 10px;}
   .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;}
   .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 6px;}
   h1{font-family:'Fraunces',serif;font-weight:600;font-size:26px;margin:0 0 2px;}
@@ -86,22 +101,16 @@
 <div class="wrap">
   <div class="top">
     <div>
-      <p class="eyebrow">Urbakasa</p>
+      <img src="logo.png" alt="Urbakasa" class="uklogo">
       <h1>Mi <em>pipeline</em></h1>
       <p class="who" id="who-am-i"></p>
     </div>
     <button class="logout" onclick="logout()">Cerrar sesión</button>
   </div>
 
-  <div class="grid2">
-    <div class="card">
-      <p class="stat-label">Prospectos registrados</p>
-      <p class="stat-val" id="stat-total">0</p>
-    </div>
-    <div class="card">
-      <p class="stat-label">Ingreso generado (cerrados)</p>
-      <p class="stat-val" id="stat-ingreso">$0</p>
-    </div>
+  <div class="card">
+    <h3>Mis <em>indicadores</em></h3>
+    <div id="kpis-emb"></div>
   </div>
 
   <div class="card">
@@ -111,31 +120,15 @@
   </div>
 
   <div class="card">
-    <h3>Nuevo prospecto</h3>
-    <label>Nombre</label>
-    <input id="c-nombre" placeholder="Empresa o propietario">
-    <label>Teléfono</label>
-    <input id="c-telefono" placeholder="33 1234 5678">
-    <label>Tipo</label>
-    <select id="c-tipo"><option>Propietario</option><option>Corredor independiente</option><option>Asesor Inmobiliario</option><option>Directivo Inmobiliaria</option></select>
-    <label>Estado</label>
-    <select id="c-estado">
-      <option value="contacto">Contacto</option>
-      <option value="seguimiento">Seguimiento</option>
-      <option value="venta">Venta</option>
-      <option value="fuera">Fuera</option>
-    </select>
-    <label>Fecha tentativa de cierre</label>
-    <input id="c-fecha-cierre" type="date">
-    <label>Monto generado (si cerró)</label>
-    <input id="c-monto" type="number" placeholder="opcional">
-    <label>Comentarios</label>
-    <textarea id="c-comentarios" placeholder="notas sobre este contacto"></textarea>
-    <button class="action" onclick="addContact()">Agregar</button>
+    <h3>Mi enlace de <em>registro</em></h3>
+    <p style="margin:0 0 8px;font-size:13px;color:var(--ink-soft);">Compártelo con el propietario o el asesor: registra el terreno con todos sus datos y te llega asignado aquí, en «Por contactar».</p>
+    <p id="mi-enlace" style="font-family:'IBM Plex Mono',monospace;font-size:13px;word-break:break-all;margin:0 0 8px;">—</p>
+    <button class="action" id="mi-enlace-btn" onclick="copiarEnlace()" style="width:auto;">copiar mi enlace</button>
   </div>
 
   <div class="card">
     <h3>Mis prospectos</h3>
+    <p class="filtro-activo" id="filtro-activo" style="display:none;"></p>
     <div class="sort-controls">
       <label style="margin:0;">Ordenar por</label>
       <select id="sort-field-pipeline" onchange="renderContactsTable()">
@@ -159,9 +152,9 @@
     <div class="table-scroll">
     <table class="pipeline-table">
       <colgroup>
-        <col style="width:90px"><col style="width:140px"><col style="width:105px"><col style="width:130px"><col style="width:115px"><col style="width:140px"><col style="width:90px"><col style="width:230px">
+        <col style="width:95px"><col style="width:230px"><col style="width:130px"><col style="width:150px"><col style="width:150px"><col style="width:130px"><col style="width:100px"><col style="width:auto">
       </colgroup>
-      <thead><tr><th>Fecha</th><th>Nombre</th><th>Tel.</th><th>Tipo</th><th>Estado</th><th>Cierre tent.</th><th>Monto</th><th>Comentarios</th></tr></thead>
+      <thead><tr><th>Fecha</th><th>Nombre</th><th>Tel.</th><th>Tipo</th><th>Estado</th><th>Cierre tent.</th><th>Monto</th><th>Seguimiento</th></tr></thead>
       <tbody id="contacts-body"></tbody>
     </table>
     </div>
@@ -171,23 +164,28 @@
 </div>
 
 <script src="config.js"></script>
+<script src="kpi-embajador.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let userId = null;
 let sesionNombreCompleto = '';
+let miEnlace = '', filtroEmb = '';
 let sesionNombre = '';   // firma del mensaje sugerido: el nombre de quien tiene la sesión
 let misContactos = [];
 
 async function init(){
   const { data } = await client.auth.getSession();
   if(!data.session){ window.location.href = 'login.html'; return; }
-  const { data: perfil } = await client.from('perfiles').select('rol,nombre').eq('id', data.session.user.id).single();
+  const { data: perfil } = await client.from('perfiles').select('*').eq('id', data.session.user.id).single();
   if(!perfil || perfil.rol !== 'embajador'){ window.location.href = 'login.html'; return; }
   userId = data.session.user.id;
   document.getElementById('who-am-i').textContent = perfil.nombre || data.session.user.email;
   sesionNombre = (perfil.nombre || '').trim().split(/\s+/)[0] || '';
   sesionNombreCompleto = (perfil.nombre || '').trim();
+  miEnlace = perfil.enlace ? 'https://urbakasa.com/registro-terreno/?origen=emb-'+perfil.enlace : '';
+  document.getElementById('mi-enlace').textContent = miEnlace || 'Aún no tienes enlace: pídeselo a tu administrador.';
+  if(!miEnlace) document.getElementById('mi-enlace-btn').style.display = 'none';
   await Promise.all([loadContacts(), loadAvisos()]);
 }
 
@@ -229,10 +227,22 @@ async function loadContacts(){
     .order('fecha', { ascending: false });
   if(error) return;
   misContactos = data;
-  document.getElementById('stat-total').textContent = data.length;
-  const ingreso = data.filter(c=>c.estado==='venta').reduce((s,c)=>s+Number(c.monto||0),0);
-  document.getElementById('stat-ingreso').textContent = fmt(ingreso);
+  renderKpis();
   renderContactsTable();
+}
+function renderKpis(){ document.getElementById('kpis-emb').innerHTML = UKEmb.kpisHTML(UKEmb.kpis(misContactos), 'filtrarEmb'); }
+const FILTRO_TXT = { todos:'todos', propios:'propios', por_contactar:'por contactar', contacto:'contactados', seguimiento:'en seguimiento', venta:'ventas', fuera:'no interesa',
+  'a-contactar':'sin contactar a tiempo', 'a-nota':'seguimiento sin nota reciente', 'a-vence':'análisis por vencer' };
+function filtrarEmb(f){ filtroEmb = (f==='todos' || f===filtroEmb) ? '' : f; renderContactsTable(); document.getElementById('contacts-body').scrollIntoView({ behavior:'smooth', block:'start' }); }
+async function copiarEnlace(){
+  const b = document.getElementById('mi-enlace-btn');
+  try{ await navigator.clipboard.writeText(miEnlace); b.textContent = '¡copiado!'; }catch(e){ prompt('Copia tu enlace:', miEnlace); }
+  setTimeout(()=>b.textContent='copiar mi enlace', 1600);
+}
+async function copiarVence(id){
+  const c = misContactos.find(x=>x.id===id), b = document.getElementById('vence-'+id), msj = UKEmb.mensajeVence(c);
+  try{ await navigator.clipboard.writeText(msj); if(b) b.textContent = '¡copiado!'; }catch(e){ prompt('Copia el mensaje:', msj); }
+  setTimeout(()=>{ if(b) b.textContent = 'copiar recordatorio'; }, 1600);
 }
 
 let sortDirPipeline = 'desc';
@@ -273,19 +283,25 @@ function renderContactsTable(){
   empty.style.display = 'none';
   const field = document.getElementById('sort-field-pipeline').value;
   const field2 = document.getElementById('sort-field-pipeline-2').value;
-  const sorted = sortBy(misContactos, field, sortDirPipeline, field2);
+  const fa = document.getElementById('filtro-activo');
+  fa.style.display = filtroEmb ? '' : 'none';
+  fa.innerHTML = filtroEmb ? 'Mostrando: <strong>'+escH(FILTRO_TXT[filtroEmb]||filtroEmb)+'</strong> · <button class="edit-link" style="display:inline;padding:0;" onclick="filtrarEmb(\'todos\')">ver todos</button>' : '';
+  const sorted = sortBy(UKEmb.filtra(misContactos, filtroEmb), field, sortDirPipeline, field2);
   sorted.forEach(c=>{
     const tr = document.createElement('tr');
+    tr.className = 'fila-estado' + (c.estado==='fuera' ? ' fuera' : '');
+    tr.style.setProperty('--fila-color', UKEmb.estadoColor(c.estado));
+    const alertas = UKEmb.alertasDe(c);
+    const avisos = alertas.map(a=>'<span class="aviso-fila">'+(a.tipo==='vence'?'⏳ ':'⚠ ')+escH(a.txt)+
+      (a.tipo==='vence' ? ' <button class="edit-link" id="vence-'+c.id+'" style="display:inline;padding:0 0 0 4px;color:#D9826B;" onclick="copiarVence(\''+c.id+'\')">copiar recordatorio</button>' : '')+'</span>').join('');
     const hist = c.historial_cierre || [];
     const cierreTxt = (c.fecha_cierre_tentativa||'—') + (hist.length>0 ? ' <span class="hist-badge" onclick="verHistorialCierre(\''+c.id+'\')" title="ver historial">(pospuesto '+hist.length+'×)</span>' : '');
-    const terr = c.terreno_ficha ? '<br><span class="hist-badge" onclick="verTerreno(\''+c.id+'\')">ver terreno '+(c.terreno_folio||'')+'</span>' : '';
+    const terr = (c.terreno_ficha || c.terreno_id) ? '<br><span class="hist-badge" onclick="verTerreno(\''+c.id+'\')">ver terreno '+(c.terreno_folio||'')+'</span>' : '';
     const dig = String(c.telefono||'').replace(/\D/g,'').slice(-10);
     const wa = dig.length===10 ? '<br><a href="https://wa.me/52'+dig+'" target="_blank" rel="noopener" class="wa-btn">WhatsApp</a>' : '';
-    tr.innerHTML = '<td>'+c.fecha+'</td><td>'+c.nombre+terr+'</td><td>'+(c.telefono||'—')+wa+'</td>'+
+    tr.innerHTML = '<td>'+escH(c.fecha||'')+'</td><td>'+escH(c.nombre||'')+terr+'</td><td>'+(c.telefono||'—')+wa+'</td>'+
       '<td class="coment-cell" id="tipo-cell-'+c.id+'">'+(c.tipo||'—')+'<button class="edit-link" onclick="startEditTipo(\''+c.id+'\')">editar</button></td>'+
-      '<td><select onchange="updateEstado(\''+c.id+'\', this.value)" style="width:auto;padding:3px 6px;font-size:12px;">'+
-      ['contacto','seguimiento','venta','fuera'].map(s=>'<option value="'+s+'"'+(s===c.estado?' selected':'')+'>'+s+'</option>').join('')+
-      '</select></td>'+
+      '<td class="coment-cell">'+UKEmb.estadoSelect(c, 'updateEstado(\''+c.id+'\', this.value)')+avisos+'</td>'+
       '<td class="coment-cell" id="cierre-cell-'+c.id+'">'+cierreTxt+'<button class="edit-link" onclick="startEditCierre(\''+c.id+'\')">editar</button></td>'+
       '<td>'+(c.monto?fmt(c.monto):'—')+'</td>'+
       '<td class="coment-cell" id="coment-cell-'+c.id+'">'+renderBitacoraResumen(c)+'</td>';
