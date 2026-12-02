@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>Urbakasa — Ruta a marzo</title>
+<link rel="icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -10,6 +11,18 @@
   *{box-sizing:border-box;}
   body{margin:0;background:var(--paper);color:var(--ink);font-family:'Public Sans',sans-serif;}
   .wrap{max-width:1320px;margin:0 auto;padding:28px 24px 60px;}
+  .uklogo{height:58px;width:auto;display:block;margin:0 0 10px;}
+  .kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;}
+  .kpi{background:var(--field,#16171B);border:1px solid var(--line);border-radius:4px;padding:10px 12px;}
+  .kpi .stat-val{font-size:24px;margin:2px 0 0;}
+  .kpi-sub{font-size:11px;color:var(--ink-soft);margin:2px 0 0;}
+  .kpi-tasas{font-size:13px;color:var(--ink-soft);margin:10px 0 0;}
+  .kpi-alertas{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0 0;font-size:13px;color:#D9826B;}
+  .emb-bloque{border-top:1px solid var(--line);padding-top:14px;margin-top:16px;}
+  .pipeline-table tr.fila-estado td:first-child{border-left:4px solid var(--fila-color);}
+  .pipeline-table tr.fuera td{opacity:.55;}
+  @media (max-width:900px){ .kpis{grid-template-columns:repeat(2,minmax(0,1fr));} }
+
   .top{display:flex;justify-content:space-between;align-items:flex-start;}
   .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 6px;}
   h1{font-family:'Fraunces',serif;font-weight:600;font-size:28px;margin:0 0 2px;}
@@ -142,7 +155,7 @@
 <div class="wrap">
   <div class="top">
     <div>
-      <p class="eyebrow">Urbakasa · Inteligencia territorial</p>
+      <img src="logo.png" alt="Urbakasa" class="uklogo">
       <h1>Ruta a <em>marzo</em></h1>
       <p class="sub" id="countdown">calculando plazo…</p>
       <p class="who" id="who-am-i"></p>
@@ -602,6 +615,7 @@
 </div>
 
 <script src="config.js"></script>
+<script src="kpi-embajador.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -978,12 +992,12 @@ function renderPipeline(){
     const canalTxt = c.canal==='embajador' ? nombrePerfil(c.created_by) : c.canal;
     const hist = c.historial_cierre || [];
     const cierreTxt = (c.fecha_cierre_tentativa||'—') + (hist.length>0 ? ' <span class="hist-badge" onclick="verHistorialCierre(\''+c.id+'\')" title="ver historial">(pospuesto '+hist.length+'×)</span>' : '');
-    tr.innerHTML = '<td>'+c.fecha+'</td><td>'+c.nombre+'</td><td>'+(c.telefono||'—')+'</td>'+
+    tr.className = 'fila-estado' + (c.estado==='fuera' ? ' fuera' : '');
+    tr.style.setProperty('--fila-color', UKEmb.estadoColor(c.estado));
+    tr.innerHTML = '<td>'+esc(c.fecha||'')+'</td><td>'+esc(c.nombre||'')+'</td><td>'+esc(c.telefono||'—')+'</td>'+
       '<td class="coment-cell" id="tipo-cell-'+c.id+'">'+(c.tipo||'—')+'<button class="edit-link" onclick="startEditTipo(\''+c.id+'\')">editar</button></td>'+
       '<td>'+canalTxt+'</td>'+
-      '<td><select onchange="updateEstado(\''+c.id+'\', this.value)" style="width:auto;padding:3px 6px;font-size:12px;">'+
-      ['contacto','seguimiento','venta','fuera'].map(s=>'<option value="'+s+'"'+(s===c.estado?' selected':'')+'>'+s+'</option>').join('')+
-      '</select></td>'+
+      '<td>'+UKEmb.estadoSelect(c, 'updateEstado(\''+c.id+'\', this.value)')+'</td>'+
       '<td class="coment-cell" id="cierre-cell-'+c.id+'">'+cierreTxt+'<button class="edit-link" onclick="startEditCierre(\''+c.id+'\')">editar</button></td>'+
       '<td>'+(c.monto?fmt(c.monto):'—')+'</td>'+
       '<td class="coment-cell" id="coment-cell-'+c.id+'">'+renderBitacoraResumen(c)+'</td>'+
@@ -1112,6 +1126,12 @@ function renderEmbajadores(){
     html += '<div style="margin-top:16px;"><svg viewBox="0 0 '+w+' '+h+'" style="width:100%;height:auto;">'+bars+'</svg></div>';
   }
 
+  perfiles.filter(p=>p.rol==='embajador').forEach(p=>{
+    const lista = prospectos.filter(c=>c.created_by===p.id);
+    html += '<div class="emb-bloque"><p style="margin:0 0 8px;"><strong>'+esc(p.nombre||'sin nombre')+'</strong>'+
+      (p.enlace ? ' <span class="stat-sub" style="display:inline;">· enlace: urbakasa.com/registro-terreno/?origen=emb-'+esc(p.enlace)+'</span>' : '')+'</p>'+
+      UKEmb.kpisHTML(UKEmb.kpis(lista))+'</div>';
+  });
   container.innerHTML = html;
 }
 
@@ -1495,7 +1515,7 @@ function renderTerrenos(){
     const chipEtapa = '<span class="tr-chip'+(t.etapa==='Nuevo'?' nuevo':(t.etapa==='Aplica requerimiento'||t.etapa==='DVT solicitado'?' ok':''))+'">'+esc(t.etapa)+'</span>';
     const linea1 = '<span class="tr-folio">'+esc(t.folio||'sin folio')+'</span>'+chipOferta+chipEtapa+
       (t.en_pipeline ? '<span class="tr-chip ok">en pipeline</span>' : '')+
-      (asig ? '<span class="tr-chip asig">asignado a '+esc(nombrePerfil(asig.created_by))+'</span>' : '');
+      (asig ? '<span class="tr-chip asig">asignado a '+esc(nombrePerfil(asig.created_by))+'</span>'+UKEmb.estadoChip(asig.estado).replace('<span style="','<span style="margin-left:6px;') : '');
     const grupo = grupoDe(t);
     const lineaGrupo = grupo.length>1 ? '<p class="stat-sub" style="margin:2px 0;color:var(--brass);">'+esc(t.nombre||'Este contacto')+' tiene '+grupo.length+' registros ('+
       grupo.filter(x=>embAsignaciones(x).length).length+' asignados)'+(grupoActivo ? '' : ' <button class="edit-link" style="display:inline;padding:0 0 0 6px;" onclick="verGrupo(\''+t.id+'\')">ver todos</button>')+'</p>' : '';
@@ -1539,7 +1559,6 @@ function renderTerrenos(){
       (t.conversacion ? '<details class="conv"><summary>ver conversación de WhatsApp</summary><pre>'+esc(t.conversacion)+'</pre></details>' : '')+
       '<div id="tr-notas-'+t.id+'"><p class="stat-sub" style="margin:4px 0 0;">'+(t.notas ? 'Notas: '+esc(t.notas) : '<em>Sin notas</em>')+'</p></div>'+
       '<div class="tr-acciones">'+etapaSel+
-        (!t.esquema ? '<button class="edit-link" id="tr-cond-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', \'cond\')">pedir condiciones</button>' : '')+
         '<button class="edit-link" id="tr-emb-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', \'emb\')">mensaje del embajador</button>'+
         '<button class="edit-link" id="tr-ficha-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', true)">solo ficha</button>'+
         (trArchivoTipo(t)==='kmz' ? '<button class="edit-link tr-copiar" onclick="verMapa(\''+t.id+'\')">ver en mapa</button>' : '')+
@@ -3335,7 +3354,7 @@ function renderRequerimientos(){
       pqResumenRegistro('requerimiento', r.id)+
       '<div id="rq-notas-'+r.id+'"><p class="stat-sub" style="margin:4px 0 0;">'+(r.notas ? 'Notas: '+esc(r.notas) : '<em>Sin notas</em>')+'</p></div>'+
       '<div class="tr-acciones">'+etapaSel+
-        '<button class="edit-link tr-copiar" id="rq-wa-'+r.id+'" onclick="rqCopiar(\''+r.id+'\',\'wa\')">copiar mensaje para WhatsApp</button>'+
+
         '<button class="edit-link tr-copiar" id="rq-mail-'+r.id+'" onclick="rqCopiar(\''+r.id+'\',\'correo\')">copiar correo</button>'+
         (r.correo ? '<button class="edit-link" onclick="rqAbrirCorreo(\''+r.id+'\')">abrir en Mail</button>' : '')+
         (r.documento_path ? '<button class="edit-link" onclick="rqDocumento(\''+r.id+'\')">descargar documento</button>' : '')+
@@ -3910,7 +3929,8 @@ function embajadores(){ return perfiles.filter(p=>p.rol==='embajador'); }
 function embAsignaciones(t){ return prospectos.filter(c=>c.terreno_id===t.id); }
 function embEstadoHTML(t){
   const as = embAsignaciones(t); if(!as.length) return '';
-  return as.map(c=>'<p class="stat-sub" style="margin:4px 0 0;color:var(--moss);">Asignado a '+esc(nombrePerfil(c.created_by))+' · '+esc(c.estado||'contacto')+
+  return as.map(c=>'<p class="stat-sub" style="margin:4px 0 0;color:var(--moss);">Asignado a '+esc(nombrePerfil(c.created_by))+' · '+UKEmb.estadoChip(c.estado)+
+    UKEmb.alertasDe(c).map(a=>' <span style="color:var(--rust)">· '+esc(a.txt)+'</span>').join('')+
     (c.estado==='venta' && c.monto ? ' · '+fmt(c.monto) : '')+'</p>'+segPanelHTML(c, 'tr')).join('');
 }
 // ───────── Seguimiento (notas con fecha, autor y marca de edición) ─────────
@@ -3992,6 +4012,13 @@ const EMB_MSJ_INI = '—— Mensaje sugerido para el primer contacto ——\n', 
 async function embActualizarMensajes(){
   for(const c of prospectos){
     const f = c.terreno_ficha || '';
+    if(!f && c.terreno_id){
+      const t0 = terrenos.find(x=>x.id===c.terreno_id); if(!t0) continue;
+      const ficha = EMB_MSJ_INI + mensajeEmbajadora(t0, '[nombre]') + EMB_SEG_INI + mensajeEmbajadoraSeguimiento(t0) + EMB_MSJ_FIN + embFicha(t0);
+      const r0 = await client.from('prospectos').update({ terreno_ficha: ficha }).eq('id', c.id);
+      if(!r0.error) c.terreno_ficha = ficha;
+      continue;
+    }
     if(f.indexOf(EMB_MSJ_INI)!==0 || f.indexOf(EMB_SEG_INI)>0) continue;
     const t = terrenos.find(x=>x.id===c.terreno_id), fin = f.indexOf('\n—— Fin del mensaje ——');
     if(!t || fin<0) continue;
@@ -4041,7 +4068,7 @@ async function embAsignarUno(terrenoId, embId, files){
   const pid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch=>{ const r = crypto.getRandomValues(new Uint8Array(1))[0] & 15; return (ch==='x' ? r : (r&3|8)).toString(16); });
   const tipo = { propietario:'Propietario', corredor:'Corredor independiente', asesor:'Asesor Inmobiliario' }[t.rol] || 'Propietario';
   const { error } = await client.from('prospectos').insert({
-    id: pid, created_by: embId, canal: 'embajador', estado: 'contacto', fecha: todayISO(),
+    id: pid, created_by: embId, canal: 'embajador', estado: 'por_contactar', fecha: todayISO(),
     nombre: (t.nombre||'Sin nombre')+' · terreno '+(t.folio||''), telefono: t.whatsapp ? trTel(t.whatsapp) : '', tipo,
     terreno_id: t.id, terreno_folio: t.folio || null, terreno_ficha: EMB_MSJ_INI + mensajeEmbajadora(t, '[nombre]') + EMB_SEG_INI + mensajeEmbajadoraSeguimiento(t) + EMB_MSJ_FIN + embFicha(t), asignado_at: new Date().toISOString(),
     comentarios_log: [{ texto: 'Asignado por Jorge para la venta del DVT (terreno '+(t.folio||'')+').', fecha: todayISO() }]

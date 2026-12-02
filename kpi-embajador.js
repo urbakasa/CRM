@@ -1,0 +1,105 @@
+// Urbakasa · Estados, indicadores y alertas de los embajadores (2 dic 2026).
+// Lo usan el panel de administración (pestaña Embajadores) y el panel de cada embajador.
+(function(){
+  const ESTADOS = [
+    ['por_contactar', 'Por contactar', '#B9B4A9'],
+    ['contacto',      'Contactado',    '#7FA8D9'],
+    ['seguimiento',   'Seguimiento',   '#C9A84C'],
+    ['venta',         'Venta',         '#8FBF8F'],
+    ['fuera',         'No interesa',   '#D9826B']
+  ];
+  const ALERTA_CONTACTO_DIAS = 2, ALERTA_NOTA_DIAS = 7, AVISO_VENCE_DIAS = 5;
+  const esc = s => String(s===null||s===undefined?'':s).replace(/[&<>"']/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const hoy = () => { const d = new Date(); d.setHours(12,0,0,0); return d; };
+  const dia = f => { if(!f) return null; const d = new Date(String(f).slice(0,10)+'T12:00:00'); return isNaN(d) ? null : d; };
+  const diasDesde = f => { const d = dia(f); return d ? Math.round((hoy()-d)/86400000) : null; };
+
+  function estadoLabel(e){ const x = ESTADOS.find(s=>s[0]===e); return x ? x[1] : (e||'—'); }
+  function estadoColor(e){ const x = ESTADOS.find(s=>s[0]===e); return x ? x[2] : '#B9B4A9'; }
+  function estadoSelect(c, onchange){
+    return '<select onchange="'+onchange+'" style="width:auto;padding:3px 6px;font-size:12px;border-left:4px solid '+estadoColor(c.estado)+';">'+
+      ESTADOS.map(s=>'<option value="'+s[0]+'"'+(s[0]===c.estado?' selected':'')+'>'+s[1]+'</option>').join('')+'</select>';
+  }
+  function estadoChip(e){
+    return '<span style="display:inline-block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:3px;background:'+estadoColor(e)+'22;color:'+estadoColor(e)+';border:1px solid '+estadoColor(e)+'55;">'+esc(estadoLabel(e))+'</span>';
+  }
+  // Notas del embajador del contacto (sin las de administración)
+  function ultimaNotaPropia(c){
+    const ns = (Array.isArray(c.comentarios_log) ? c.comentarios_log : []).filter(n=>n.autor && n.autor===c.created_by);
+    return ns.length ? ns[ns.length-1] : null;
+  }
+  function esPropio(c){
+    if(!c.terreno_id) return true; // prospecto que el embajador dio de alta
+    const n = (c.comentarios_log||[])[0];
+    return !!(n && /^Registrado con tu enlace personal/.test(n.texto||''));
+  }
+  function alertasDe(c){
+    const a = [];
+    if(c.estado==='por_contactar'){
+      const d = diasDesde(c.asignado_at || c.fecha);
+      if(d!==null && d > ALERTA_CONTACTO_DIAS) a.push({ tipo:'contactar', txt:'sin contactar hace '+d+' días' });
+    }
+    if(c.estado==='contacto' || c.estado==='seguimiento'){
+      const n = ultimaNotaPropia(c), d = diasDesde(n ? n.fecha : (c.asignado_at || c.fecha));
+      if(c.estado==='seguimiento' && d!==null && d > ALERTA_NOTA_DIAS) a.push({ tipo:'nota', txt:'sin nota hace '+d+' días' });
+      const v = dia(c.apto_vence);
+      if(v){ const r = Math.round((v-hoy())/86400000); if(r>=0 && r<=AVISO_VENCE_DIAS) a.push({ tipo:'vence', txt:'el análisis vence en '+r+' día'+(r===1?'':'s') }); }
+    }
+    return a;
+  }
+  function kpis(lista){
+    const k = { recibidos:0, propios:0, total:lista.length, por_contactar:0, contacto:0, seguimiento:0, venta:0, fuera:0, monto:0, alertas:{ contactar:0, nota:0, vence:0 } };
+    lista.forEach(c=>{
+      if(esPropio(c)) k.propios++; else k.recibidos++;
+      if(k[c.estado]!==undefined) k[c.estado]++; else k.contacto++;
+      if(c.estado==='venta') k.monto += Number(c.monto||0);
+      alertasDe(c).forEach(x=>k.alertas[x.tipo]++);
+    });
+    k.tasaContacto = k.total ? Math.round((k.total - k.por_contactar)/k.total*100) : 0;
+    k.tasaCierre = k.total ? Math.round(k.venta/k.total*100) : 0;
+    return k;
+  }
+  const fmtMx = n => '$'+Math.round(n).toLocaleString('es-MX');
+  // Franja de indicadores. onclick(filtro) opcional: filtra la tabla por estado o alerta.
+  function kpisHTML(k, onclickFn){
+    const cel = (lbl, val, filtro, color, extra) => '<div class="kpi"'+(onclickFn && filtro ? ' onclick="'+onclickFn+'(\''+filtro+'\')" style="cursor:pointer;"' : '')+'>'+
+      '<p class="stat-label"'+(color?' style="color:'+color+'"':'')+'>'+lbl+'</p><p class="stat-val">'+val+'</p>'+(extra?'<p class="kpi-sub">'+extra+'</p>':'')+'</div>';
+    return '<div class="kpis">'+
+      cel('Recibidos', k.recibidos, 'todos', '', 'asignados por Urbakasa')+
+      cel('Propios', k.propios, 'propios', '', 'por tu enlace o tu alta')+
+      cel('Por contactar', k.por_contactar, 'por_contactar', estadoColor('por_contactar'))+
+      cel('Contactados', k.contacto, 'contacto', estadoColor('contacto'))+
+      cel('Seguimiento', k.seguimiento, 'seguimiento', estadoColor('seguimiento'))+
+      cel('Ventas', k.venta, 'venta', estadoColor('venta'), k.monto ? fmtMx(k.monto) : '')+
+      cel('No interesa', k.fuera, 'fuera', estadoColor('fuera'))+
+      '</div>'+
+      '<p class="kpi-tasas">Tasa de contacto <strong>'+k.tasaContacto+'%</strong> · Tasa de cierre <strong>'+k.tasaCierre+'%</strong></p>'+
+      ((k.alertas.contactar || k.alertas.nota || k.alertas.vence) ? '<p class="kpi-alertas">'+[
+        k.alertas.contactar ? '<span'+(onclickFn?' onclick="'+onclickFn+'(\'a-contactar\')"':'')+'>⚠ '+k.alertas.contactar+' sin contactar hace más de '+ALERTA_CONTACTO_DIAS+' días</span>' : '',
+        k.alertas.nota ? '<span'+(onclickFn?' onclick="'+onclickFn+'(\'a-nota\')"':'')+'>⚠ '+k.alertas.nota+' en seguimiento sin nota hace más de '+ALERTA_NOTA_DIAS+' días</span>' : '',
+        k.alertas.vence ? '<span'+(onclickFn?' onclick="'+onclickFn+'(\'a-vence\')"':'')+'>⏳ '+k.alertas.vence+' con el análisis por vencer: manda el recordatorio</span>' : ''
+      ].filter(Boolean).join('')+'</p>' : '');
+  }
+  function filtra(lista, f){
+    if(!f || f==='todos') return lista;
+    if(f==='propios') return lista.filter(esPropio);
+    if(f.startsWith('a-')){ const t = f.slice(2); return lista.filter(c=>alertasDe(c).some(a=>a.tipo===t)); }
+    return lista.filter(c=>c.estado===f);
+  }
+  // Recordatorio antes de que venza el Terreno apto (texto aprobado el 2 dic 2026)
+  function fechaLarga(f){ const d = dia(f); return d ? d.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()] : ''; }
+  function saludoDe(c){
+    const base = String(c.nombre||'').split(' · terreno')[0];
+    const m = base.match(/\(([^)]+)\)/), n = (m ? m[1] : base).trim().split(/\s+/)[0] || '';
+    return n ? n.charAt(0).toUpperCase()+n.slice(1).toLowerCase() : '';
+  }
+  function mensajeVence(c){
+    const nom = saludoDe(c), as = c.terreno_rol==='asesor' || c.terreno_rol==='corredor' || /Asesor|Corredor/.test(c.tipo||'');
+    const lugar = c.terreno_municipio ? ' en '+c.terreno_municipio : '';
+    return ['Qué tal' + (nom ? ', '+nom : '') + '. ¿Cómo estás?', '',
+      as ? 'Te escribo porque el análisis del terreno de tu cliente'+lugar+' está vigente hasta el '+fechaLarga(c.apto_vence)+'. Si a tu cliente le interesa avanzar con el Dictamen de Viabilidad Territorial, es buen momento para hacerlo con la información que ya revisamos.'
+         : 'Te escribo porque el análisis de tu terreno'+lugar+' está vigente hasta el '+fechaLarga(c.apto_vence)+'. Si te interesa avanzar con el Dictamen de Viabilidad Territorial, es buen momento para hacerlo con la información que ya revisamos.', '',
+      '¿Te comparto la lista de documentos necesarios para trabajarlo?'].join('\n');
+  }
+  window.UKEmb = { ESTADOS, estadoLabel, estadoColor, estadoSelect, estadoChip, alertasDe, kpis, kpisHTML, filtra, mensajeVence, esPropio, esc };
+})();
