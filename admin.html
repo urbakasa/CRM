@@ -4285,52 +4285,84 @@ function aptoTarjetaHTML(t){
   const fechas = 'emitido el '+esc(aptoFechaCorta(t.apto_emitido))+' · '+(aptoVencido(t) ? '<span style="color:var(--rust)">venció el '+esc(aptoFechaCorta(t.apto_vence))+'</span>' : 'válido hasta el '+esc(aptoFechaCorta(t.apto_vence)));
   if(est==='revisar') return '<p class="stat-sub" style="margin:4px 0;color:var(--rust);">Terreno apto: revisa estos avisos antes de enviarlo ('+fechas+').'+listaAvisos+'<br>'+
       b('ver PDF','aptoPDF')+b('ver nota interna','aptoNota')+b('está bien, liberar','aptoLiberar')+b('generar de nuevo','aptoGenerar')+'</p>';
-  return '<p class="stat-sub" style="margin:4px 0;color:var(--moss);">Terreno apto para Dictamen: '+fechas+(t.apto_nombre ? ' · «'+esc(t.apto_nombre)+'»' : '')+(t.apto_presenta ? ' · presentado por '+esc(t.apto_presenta) : '')+'.'+
+  return '<p class="stat-sub" style="margin:4px 0;color:var(--moss);">Terreno apto para Dictamen: '+fechas+(t.apto_nombre ? ' · «'+esc(aptoNombreLimpio(t.apto_nombre))+'»'+(/\[mayor\]\s*$/i.test(t.apto_nombre) ? ' (solo la parte mayor del KMZ)' : '') : '')+(t.apto_presenta ? ' · presentado por '+esc(t.apto_presenta) : '')+'.'+
       (avisos.length ? '<span style="color:var(--ink)">'+listaAvisos+'</span>' : '')+'<br>'+
       b('descargar PDF','aptoPDF')+b('copiar mensaje con el análisis','aptoMensaje',' id="tr-aptomsg-'+t.id+'"')+b('ver nota interna','aptoNota')+b(aptoVencido(t) ? 'renovar (nueva fecha)' : 'generar de nuevo','aptoGenerar')+'</p>';
 }
-async function aptoNombreSugerido(t){
-  // Nombre del polígono dentro del KMZ, si trae uno útil
+// El CRM marca la elección «solo la parte mayor» al final del nombre del predio; el generador la lee y la quita (v2.3).
+const APTO_MARCA_MAYOR = ' [mayor]';
+const aptoNombreLimpio = n => String(n||'').replace(/\s*\[mayor\]\s*$/i,'');
+async function aptoLeerKMZ(t){
+  // Nombre útil del polígono dentro del KMZ y superficie de cada parte (ha), de mayor a menor
   try{
     const { data } = await client.storage.from('kmz-terrenos').createSignedUrl(t.kmz_path, 120);
-    if(!data) return '';
+    if(!data) return { nombre:'', partes:[] };
     const blob = await (await fetch(data.signedUrl)).blob();
     const kml = await kmlTexto(new File([blob], 'terreno.'+extDe(t.kmz_path)));
     const nombres = [...String(kml||'').matchAll(/<Placemark[^>]*>[\s\S]*?<name>([\s\S]*?)<\/name>/g)].map(m=>m[1].replace(/<!\[CDATA\[|\]\]>/g,'').trim()).filter(Boolean);
-    const n = nombres.find(x=>!/^(sin t[ií]tulo|untitled|pol[ií]gono|polygon|terreno|kmz)\s*\d*$/i.test(x)) || '';
-    return n.replace(/^\s*(el\s+)?predio\s+/i,'').slice(0,120);
-  }catch(e){ return ''; }
+    const n = nombres.find(x=>!/^(sin t[ií]tulo|untitled|pol[ií]gono|polygon|terreno|kmz|parte|fracci[oó]n)\s*\d*$/i.test(x)) || '';
+    const partes = kml ? leerKML(kml).polis.map(aptoAreaHa).filter(h=>h>0).sort((x,y)=>y-x) : [];
+    return { nombre: n.replace(/^\s*(el\s+)?predio\s+/i,'').slice(0,110), partes };
+  }catch(e){ return { nombre:'', partes:[] }; }
 }
+// Superficie en el elipsoide WGS84 (proyección local), igual que el generador del PDF
+function aptoAreaHa(pts){
+  const lat0 = pts.reduce((a,q)=>a+q[1],0)/pts.length*Math.PI/180, a = 6378137, e2 = 0.00669437999014;
+  const w = 1 - e2*Math.sin(lat0)**2, mLat = Math.PI/180*a*(1-e2)/Math.pow(w,1.5), mLon = Math.PI/180*a*Math.cos(lat0)/Math.sqrt(w);
+  let s = 0;
+  for(let i=0;i<pts.length;i++){ const [x1,y1] = pts[i], [x2,y2] = pts[(i+1)%pts.length]; s += (x1*mLon)*(y2*mLat) - (x2*mLon)*(y1*mLat); }
+  return Math.abs(s)/2/10000;
+}
+const aptoHa = h => h.toLocaleString('es-MX',{minimumFractionDigits:2, maximumFractionDigits:2})+' ha';
 async function aptoGenerar(id){
   const t = terrenos.find(x=>x.id===id);
   if(!t || !aptoElegible(t)){ alert('Este terreno no tiene KMZ: el documento necesita el polígono.'); return; }
   const box = document.getElementById('apto-box-'+id); if(!box) return;
   box.innerHTML = '<p class="stat-sub">Preparando…</p>';
-  const sugerido = t.apto_nombre || await aptoNombreSugerido(t);
+  const kmz = await aptoLeerKMZ(t);
+  const sugerido = aptoNombreLimpio(t.apto_nombre) || kmz.nombre;
+  const soloMayor = /\[mayor\]\s*$/i.test(t.apto_nombre||'');
   const asesor = t.rol==='asesor' || t.rol==='corredor';
+  const P = kmz.partes, total = P.reduce((x,y)=>x+y,0);
+  const partesHTML = P.length > 1 ?
+    '<label>El KMZ trae '+P.length+' polígonos <span class="stat-sub" style="display:inline;">('+P.map(aptoHa).join(' · ')+')</span></label>'+
+    '<label style="display:block;font-weight:normal;margin:2px 0;"><input type="radio" name="apto-partes-'+id+'" value="todas"'+(soloMayor?'':' checked')+' style="width:auto;margin-right:6px;">usar todas las partes ('+P.length+' · '+aptoHa(total)+')</label>'+
+    '<label style="display:block;font-weight:normal;margin:2px 0 6px;"><input type="radio" name="apto-partes-'+id+'" value="mayor"'+(soloMayor?' checked':'')+' style="width:auto;margin-right:6px;">solo la mayor ('+aptoHa(P[0])+')</label>' : '';
   box.innerHTML = '<div class="mr-resumen apto-box" style="display:block;margin-top:8px;">'+
     '<p class="stat-sub" style="margin:0 0 4px;"><strong>Verifica antes de generar el Terreno apto para Dictamen</strong></p>'+
     '<label>Nombre del predio <span class="stat-sub" style="display:inline;">(sin superficie ni municipio; el documento los pone solo)</span></label>'+
-    '<input id="apto-nom-'+id+'" maxlength="120" value="'+esc(sugerido||'')+'" placeholder="Ej.: El Mezquite · Rancho San José · Parcela 12">'+
+    '<input id="apto-nom-'+id+'" maxlength="110" value="'+esc(sugerido||'')+'" placeholder="Ej.: El Mezquite · Rancho San José · Parcela 12">'+
     '<label>'+(asesor ? 'Presentado por ('+esc(trLabel('rol',t.rol))+')' : 'Propietario')+' <span class="stat-sub" style="display:inline;">(así aparece en el documento)</span></label>'+
     '<input id="apto-pre-'+id+'" maxlength="120" value="'+esc(t.apto_presenta || t.nombre || '')+'">'+
-    '<p class="stat-sub" style="margin:6px 0;">El documento dirá: «Revisamos el predio «<span id="apto-prev-'+id+'">'+esc(sugerido||'…')+'</span>»: '+esc(t.superficie_ha ? trSupTxt(t) : 'X ha')+' en '+esc(t.municipio||'…')+'…»</p>'+
+    partesHTML+
+    '<p class="stat-sub" style="margin:6px 0;">El documento dirá: «Revisamos el predio «<span id="apto-prev-'+id+'">'+esc(sugerido||'…')+'</span>»: <span id="apto-prevsup-'+id+'"></span> en '+esc(t.municipio||'…')+'<span id="apto-prevfr-'+id+'"></span>…»</p>'+
     '<button class="edit-link tr-copiar" id="apto-ok-'+id+'" onclick="aptoConfirmar(\''+id+'\')">generar</button>'+
     '<button class="edit-link" onclick="document.getElementById(\'apto-box-'+id+'\').innerHTML=\'\'">cancelar</button></div>';
+  const prevSup = ()=>{
+    const el = document.getElementById('apto-prevsup-'+id), fr = document.getElementById('apto-prevfr-'+id); if(!el) return;
+    if(!P.length){ el.textContent = t.superficie_ha ? trSupTxt(t) : 'X ha'; return; }
+    const r = document.querySelector('input[name="apto-partes-'+id+'"]:checked'), todas = P.length > 1 && (!r || r.value==='todas');
+    el.textContent = todas ? aptoHa(total) : aptoHa(P[0]);
+    fr.textContent = todas ? ', en '+P.length+' fracciones (o «integrado por '+P.length+' fracciones colindantes» si se tocan)' : '';
+  };
+  prevSup();
+  document.querySelectorAll('input[name="apto-partes-'+id+'"]').forEach(r=>r.addEventListener('change', prevSup));
   const inp = document.getElementById('apto-nom-'+id);
   inp.addEventListener('input', ()=>{ document.getElementById('apto-prev-'+id).textContent = inp.value.trim().replace(/^\s*(el\s+)?predio\s+/i,'') || '…'; });
   inp.focus();
 }
 async function aptoConfirmar(id){
   const t = terrenos.find(x=>x.id===id);
-  const nombre = document.getElementById('apto-nom-'+id).value.trim().replace(/^\s*(el\s+)?predio\s+/i,'');
+  const nombre = aptoNombreLimpio(document.getElementById('apto-nom-'+id).value.trim().replace(/^\s*(el\s+)?predio\s+/i,'')).slice(0,110);
+  const partes = document.querySelector('input[name="apto-partes-'+id+'"]:checked');
+  const nombreEnvio = nombre + (partes && partes.value==='mayor' ? APTO_MARCA_MAYOR : '');
   const presenta = document.getElementById('apto-pre-'+id).value.trim();
   if(nombre.length < 2){ alert('Escribe el nombre del predio.'); return; }
   if(presenta.length < 2){ alert('Escribe el nombre de quien presenta el terreno.'); return; }
   const btn = document.getElementById('apto-ok-'+id); if(btn){ btn.disabled = true; btn.textContent = 'solicitando…'; }
-  const { data, error } = await client.rpc('solicitar_apto', { p_id: id, p_nombre: nombre, p_presenta: presenta });
+  const { data, error } = await client.rpc('solicitar_apto', { p_id: id, p_nombre: nombreEnvio, p_presenta: presenta });
   if(error){ alert('No se pudo solicitar el documento: '+error.message+(/p_presenta|function/i.test(error.message)?' (¿ya corriste el SQL v2.16?)':'')); if(btn){ btn.disabled = false; btn.textContent = 'generar'; } return; }
-  t.apto_nombre = nombre; t.apto_presenta = presenta;
+  t.apto_nombre = nombreEnvio; t.apto_presenta = presenta;
   if(data==='en_proceso'){ alert('Este documento ya se está generando.'); }
   else { t.apto_estado = 'solicitado'; t.apto_solicitado_at = new Date().toISOString(); t.apto_error = null; }
   renderTerrenos(); aptoVigilar();
