@@ -9,7 +9,7 @@
   :root{color-scheme:dark;--paper:#101012;--paper-card:#1E2026;--field:#16171B;--ink:#F4F1EA;--ink-soft:#A9A49A;--line:#2E3038;--brass:#C9A84C;--brass-soft:rgba(201,168,76,.14);--rust:#D9826B;--rust-soft:rgba(217,130,107,.14);--moss:#8FBF8F;--moss-soft:rgba(143,191,143,.13);}
   *{box-sizing:border-box;}
   body{margin:0;background:var(--paper);color:var(--ink);font-family:'Public Sans',sans-serif;}
-  .wrap{max-width:980px;margin:0 auto;padding:28px 20px 60px;}
+  .wrap{max-width:1320px;margin:0 auto;padding:28px 24px 60px;}
   .top{display:flex;justify-content:space-between;align-items:flex-start;}
   .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 6px;}
   h1{font-family:'Fraunces',serif;font-weight:600;font-size:28px;margin:0 0 2px;}
@@ -69,6 +69,15 @@
   .tr-chip{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:3px;background:var(--brass-soft);color:var(--brass);margin-left:6px;}
   .tr-chip.nuevo{background:var(--rust-soft);color:var(--rust);}
   .tr-chip.ok{background:var(--moss-soft);color:var(--moss);}
+  .aviso-item.tr-asignado{border-left:3px solid var(--moss);background:var(--moss-soft);padding-left:14px;padding-right:10px;border-radius:4px;}
+  .tr-chip.asig{background:var(--moss);color:#101012;}
+  .pend-row{padding:8px 0;border-bottom:1px solid var(--line);}
+  .pend-row:last-child{border-bottom:none;}
+  .seg-nota{padding:6px 0;border-bottom:1px dashed var(--line);}
+  .seg-nota:last-child{border-bottom:none;}
+  .seg-meta{font-size:11.5px;color:var(--ink-soft);}
+  .seg-marca{font-size:11px;color:var(--brass);margin-left:6px;}
+  .apto-box label{margin-top:6px;}
   .tr-acciones{margin-top:8px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
   .tr-acciones select{width:auto;padding:3px 6px;font-size:12px;}
   .tr-acciones .edit-link{display:inline;padding:0;}
@@ -338,10 +347,12 @@
       <div class="grid3" id="terrenos-resumen" style="margin-top:14px;"></div>
       <button class="action" id="mr-toggle" onclick="toggleRegistroManual()">+ Registrar terreno recibido por WhatsApp</button>
     </div>
-    <div class="card" id="hoy-card" style="display:none;">
-      <h3>Por enviar <em>hoy</em></h3>
-      <p class="stat-sub">Registros nuevos que esperan el mensaje de Luis. Propietarios directos primero, luego por antigüedad. «Abrir WhatsApp» abre el chat con el mensaje escrito; después de enviarlo, «marcar enviado» lo pasa a Confirmado.</p>
-      <div id="hoy-lista"></div>
+    <div class="card" id="pend-card" style="display:none;">
+      <details id="pend-det">
+        <summary style="cursor:pointer;"><h3 style="display:inline;">Registros con <em>pendientes</em></h3> <span class="stat-sub" id="pend-total" style="display:inline;margin:0 0 0 6px;"></span></summary>
+        <p class="stat-sub" style="margin-top:8px;">Registros activos (sin «Hoy no») que tienen algo por resolver. «ir a la tarjeta» te lleva al registro.</p>
+        <div id="pend-lista"></div>
+      </details>
     </div>
     <div class="card" id="mr-card" style="display:none;">
       <h3 id="mr-titulo">Registrar terreno recibido por <em>WhatsApp</em></h3>
@@ -434,6 +445,17 @@
         </select>
         <label style="margin:0;">Origen</label>
         <select id="tf-origen" onchange="renderTerrenos()"><option value="">Todos</option></select>
+        <label style="margin:0;">Asignación</label>
+        <select id="tf-asig" onchange="renderTerrenos()">
+          <option value="">Todos</option>
+          <option value="sin">Sin asignar</option>
+          <option value="si">Asignados</option>
+        </select>
+        <label style="margin:0;">Contacto</label>
+        <select id="tf-varios" onchange="renderTerrenos()">
+          <option value="">Todos</option>
+          <option value="varios">Con varios registros</option>
+        </select>
       </div>
       <input id="tf-buscar" placeholder="Buscar por folio, nombre, municipio o WhatsApp" oninput="renderTerrenos()" style="margin-bottom:10px;">
       <div class="tr-export">
@@ -963,19 +985,13 @@ function renderPipeline(){
       '</select></td>'+
       '<td class="coment-cell" id="cierre-cell-'+c.id+'">'+cierreTxt+'<button class="edit-link" onclick="startEditCierre(\''+c.id+'\')">editar</button></td>'+
       '<td>'+(c.monto?fmt(c.monto):'—')+'</td>'+
-      '<td class="coment-cell" id="coment-cell-'+c.id+'">'+renderBitacoraResumen(c)+'<button class="edit-link" onclick="startAddComentario(\''+c.id+'\')">agregar comentario</button></td>'+
+      '<td class="coment-cell" id="coment-cell-'+c.id+'">'+renderBitacoraResumen(c)+'</td>'+
       '<td><button class="del" onclick="deleteContact(\''+c.id+'\')">eliminar</button></td>';
     body.appendChild(tr);
   });
 }
 
-function renderBitacoraResumen(c){
-  const log = c.comentarios_log || [];
-  if(log.length===0) return '<span class="comentario-txt">—</span>';
-  const ultimo = log[log.length-1];
-  const verMas = log.length>1 ? ' <span class="hist-badge" onclick="verBitacora(\''+c.id+'\')">(ver '+log.length+' notas)</span>' : '';
-  return '<span class="comentario-txt">'+ultimo.fecha+': '+ultimo.texto+verMas+'</span>';
-}
+function renderBitacoraResumen(c){ return segPanelHTML(c, 'pl'); }
 
 function verBitacora(id){
   const c = prospectos.find(x=>x.id===id);
@@ -1375,35 +1391,73 @@ function prepararFiltrosTerrenos(){
 }
 
 // Lista diaria de Luis: registros en «Nuevo», propietarios directos primero y luego los más antiguos
-function renderPorEnviarHoy(){
-  const card = document.getElementById('hoy-card'), box = document.getElementById('hoy-lista');
+// Registros con algo por resolver (antes «Por enviar hoy»). Los «Hoy no» no cuentan.
+function pendientesDe(t){
+  const p = [];
+  if(esBodega(t)){
+    const f = faltantesTerreno(t).filter(x=>!/forma de pago|confirmación de que|autorización/i.test(x));
+    if(f.length) p.push('faltan '+f.length+' datos de la bodega');
+  } else {
+    if(trArchivoTipo(t)!=='kmz' && !t.maps_url) p.push('falta KMZ');
+    if(!t.superficie_ha) p.push('falta superficie');
+    if(!t.precio_ha && t.precio_definido!==false) p.push('falta precio');
+    if(!t.agua && ['agricola','industrial','turistico'].includes(t.tipo)) p.push('falta agua');
+    if(t.regimen==='no_se') p.push('situación legal sin definir');
+    if(trSupDudosa(t)) p.push('revisar superficie o precio');
+    if((trArchivoTipo(t)==='kmz' || t.maps_url) && t.dist_carretera_km==null && t.dist_ciudad_km==null && !t.datos_vocacion) p.push('calcular ubicación');
+  }
+  if(!t.esquema) p.push('condiciones pendientes');
+  if(!t.autoriza_presentacion) p.push('sin autorización');
+  if(t.apto_estado==='revisar') p.push('Terreno apto: revisar avisos');
+  if(t.apto_estado==='error') p.push('Terreno apto: no se generó');
+  if(t.apto_estado==='emitido' && typeof aptoVencido==='function' && aptoVencido(t)) p.push('Terreno apto vencido');
+  return p;
+}
+function renderPendientes(){
+  const card = document.getElementById('pend-card'), box = document.getElementById('pend-lista');
   if(!card) return;
-  const lista = terrenos.filter(t=>t.etapa==='Nuevo')
-    .sort((a,b)=> ((a.rol==='propietario'?0:1) - (b.rol==='propietario'?0:1)) || (new Date(a.created_at) - new Date(b.created_at)));
+  const lista = terrenos.filter(t=>t.etapa!=='Hoy no').map(t=>({ t, p: pendientesDe(t) })).filter(x=>x.p.length)
+    .sort((a,b)=> ((a.t.rol==='propietario'?0:1) - (b.t.rol==='propietario'?0:1)) || (new Date(a.t.created_at) - new Date(b.t.created_at)));
   card.style.display = lista.length ? '' : 'none';
-  box.innerHTML = lista.map(t=>{
-    const dig = String(t.whatsapp||'').replace(/\D/g,'').slice(-10);
-    const falta = !esBodega(t) && trArchivoTipo(t)!=='kmz' && !t.maps_url, ret = esParaRetomar(t);
-    const msj = ret ? mensajeRetomar(t) : mensajeWhatsApp(t);
-    return '<div class="aviso-item" style="padding:8px 0;">'+
-      '<p class="stat-sub" style="margin:0;"><strong>'+esc(t.folio||'')+'</strong> · '+esc(t.nombre||'Sin nombre')+' · '+esc(trLabel('rol',t.rol))+' · '+esc([trPredio(t), t.estado].filter(Boolean).join(', '))+
-        (ret ? ' · <span style="color:var(--brass)">retomar</span>' : '')+
-        (trSupDudosa(t) ? ' · <span style="color:var(--rust)">revisar superficie o precio antes de escribirle</span>' : '')+
-        (falta ? ' · <span style="color:var(--rust)">pide el KMZ</span>' : (ret ? '' : t.dist_carretera_km==null && t.dist_ciudad_km==null ? ' · <span style="color:var(--rust)">sin datos de ubicación: calcúlalos antes</span>' : ''))+'</p>'+
-      '<div class="tr-acciones" style="margin-top:4px;">'+
-        (dig.length===10 ? '<a class="edit-link tr-copiar" href="https://wa.me/52'+dig+'?text='+encodeURIComponent(msj)+'" target="_blank" rel="noopener">abrir WhatsApp</a>' : '<span class="stat-sub">sin WhatsApp válido</span>')+
-        '<button class="edit-link" id="hoy-copiar-'+t.id+'" onclick="copiarHoy(\''+t.id+'\')">copiar mensaje</button>'+
-        '<button class="edit-link" onclick="updateEtapaTerreno(\''+t.id+'\', \'Confirmado\')">marcar enviado</button>'+
-      '</div></div>';
+  document.getElementById('pend-total').textContent = '('+lista.length+')';
+  box.innerHTML = lista.map(({t,p})=>{
+    const as = embAsignaciones(t)[0];
+    return '<div class="pend-row"><p class="stat-sub" style="margin:0;"><strong>'+esc(t.folio||'')+'</strong> · '+esc(t.nombre||'Sin nombre')+' · '+esc(trLabel('rol',t.rol))+' · '+esc([trPredio(t), t.estado].filter(Boolean).join(', '))+
+      (as ? ' · <span style="color:var(--moss)">asignado a '+esc(nombrePerfil(as.created_by))+'</span>' : '')+'</p>'+
+      '<p class="stat-sub" style="margin:2px 0 0;">'+p.map(x=>'<span class="tr-chip nuevo" style="margin:2px 6px 2px 0;">'+esc(x)+'</span>').join('')+
+      '<button class="edit-link" style="display:inline;padding:0 0 0 6px;" onclick="irATarjeta(\''+t.id+'\')">ir a la tarjeta</button></p></div>';
   }).join('');
 }
-async function copiarHoy(id){
-  const t = terrenos.find(x=>x.id===id), ok = await copiarTexto(esParaRetomar(t) ? mensajeRetomar(t) : mensajeWhatsApp(t)), b = document.getElementById('hoy-copiar-'+id);
-  if(b){ const a = b.textContent; b.textContent = ok ? '¡copiado!' : 'no se pudo copiar'; setTimeout(()=>b.textContent=a, 1600); }
+function irATarjeta(id){
+  const t = terrenos.find(x=>x.id===id); if(!t) return;
+  grupoActivo = null;
+  ['tf-tipo','tf-oferta','tf-kmz','tf-cond','tf-etapa','tf-origen','tf-asig','tf-varios'].forEach(x=>{ const e = document.getElementById(x); if(e) e.value=''; });
+  document.getElementById('tf-buscar').value = t.folio || t.nombre || '';
+  renderTerrenos();
+  const el = document.getElementById('tr-card-'+id); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' });
 }
+// ── Mismo contacto con varios registros (por WhatsApp; si no hay, por nombre)
+let grupoActivo = null, gruposContacto = {};
+function contactoClave(t){
+  const d = String(t.whatsapp||'').replace(/\D/g,'').slice(-10);
+  if(d.length===10) return 'w:'+d;
+  const n = String(t.nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  return n ? 'n:'+n : 'id:'+t.id;
+}
+function calcularGrupos(){ gruposContacto = {}; terrenos.forEach(t=>{ const k = contactoClave(t); (gruposContacto[k] = gruposContacto[k] || []).push(t); }); }
+function grupoDe(t){ return gruposContacto[contactoClave(t)] || [t]; }
+function verGrupo(id){
+  const t = terrenos.find(x=>x.id===id); if(!t) return;
+  grupoActivo = contactoClave(t);
+  document.getElementById('tf-buscar').value = '';
+  renderTerrenos();
+  document.getElementById('tf-conteo').scrollIntoView({ behavior:'smooth', block:'center' });
+}
+function quitarGrupo(){ grupoActivo = null; renderTerrenos(); }
 function renderTerrenos(){
   prepararFiltrosTerrenos();
-  renderPorEnviarHoy();
+  calcularGrupos();
+  renderPendientes();
   const body = document.getElementById('terrenos-body');
   const empty = document.getElementById('terrenos-empty');
   const nuevos = terrenos.filter(t=>t.etapa==='Nuevo').length;
@@ -1420,9 +1474,10 @@ function renderTerrenos(){
     return;
   }
   const lista = terrenosFiltrados();
-  document.getElementById('tf-conteo').textContent = lista.length===terrenos.length
+  document.getElementById('tf-conteo').innerHTML = (lista.length===terrenos.length
     ? 'Mostrando los '+lista.length+' registros'
-    : 'Mostrando '+lista.length+' de '+terrenos.length+' registros';
+    : 'Mostrando '+lista.length+' de '+terrenos.length+' registros')+
+    (grupoActivo ? ' · solo los de <strong>'+esc((gruposContacto[grupoActivo]||[{}])[0].nombre||'')+'</strong> <button class="edit-link" style="display:inline;padding:0 0 0 6px;" onclick="quitarGrupo()">ver todos</button>' : '');
   if(lista.length===0){
     empty.style.display='block';
     empty.textContent = terrenos.length ? 'Ningún terreno coincide con estos filtros.' : 'Aún no hay terrenos registrados.';
@@ -1432,11 +1487,17 @@ function renderTerrenos(){
 
   lista.forEach(t=>{
     const div = document.createElement('div');
-    div.className = 'aviso-item';
+    const asig = embAsignaciones(t)[0];
+    div.className = 'aviso-item'+(asig ? ' tr-asignado' : '');
+    div.id = 'tr-card-'+t.id;
     const chipOferta = esProyecto(t) ? '<span class="tr-chip">proyecto</span>' : (esBodega(t) ? '<span class="tr-chip">bodega</span>' : '');
     const chipEtapa = '<span class="tr-chip'+(t.etapa==='Nuevo'?' nuevo':(t.etapa==='Aplica requerimiento'||t.etapa==='DVT solicitado'?' ok':''))+'">'+esc(t.etapa)+'</span>';
     const linea1 = '<span class="tr-folio">'+esc(t.folio||'sin folio')+'</span>'+chipOferta+chipEtapa+
-      (t.en_pipeline ? '<span class="tr-chip ok">en pipeline</span>' : '');
+      (t.en_pipeline ? '<span class="tr-chip ok">en pipeline</span>' : '')+
+      (asig ? '<span class="tr-chip asig">asignado a '+esc(nombrePerfil(asig.created_by))+'</span>' : '');
+    const grupo = grupoDe(t);
+    const lineaGrupo = grupo.length>1 ? '<p class="stat-sub" style="margin:2px 0;color:var(--brass);">'+esc(t.nombre||'Este contacto')+' tiene '+grupo.length+' registros ('+
+      grupo.filter(x=>embAsignaciones(x).length).length+' asignados)'+(grupoActivo ? '' : ' <button class="edit-link" style="display:inline;padding:0 0 0 6px;" onclick="verGrupo(\''+t.id+'\')">ver todos</button>')+'</p>' : '';
     const linea2 = '<span class="aviso-fecha">'+esc(trFecha(t.created_at))+' · '+esc(trOferta(t))+' · '+esc(trLabel('tipo',t.tipo)||'sin tipo')+
       (t.origen ? ' · origen: '+esc(t.origen) : '')+'</span>';
     const wa = String(t.whatsapp||'').replace(/\D/g,'');
@@ -1462,7 +1523,7 @@ function renderTerrenos(){
     div.innerHTML =
       '<p style="margin:0 0 2px;">'+linea1+'</p>'+
       '<p style="margin:0;">'+linea2+'</p>'+
-      '<p style="margin:6px 0 2px;"><strong>'+esc(t.nombre)+'</strong> — '+esc(trLabel('rol',t.rol))+(waLink?' · '+waLink:'')+'</p>'+
+      '<p style="margin:6px 0 2px;"><strong>'+esc(t.nombre)+'</strong> — '+esc(trLabel('rol',t.rol))+(waLink?' · '+waLink:'')+'</p>'+lineaGrupo+
       '<p class="stat-sub" style="margin:2px 0;color:var(--ink);">'+esc(trOfertaTipo(t))+'</p>'+
       '<p class="stat-sub" style="margin:2px 0;">'+base+'</p>'+
       (trSupDudosa(t) ? '<p class="stat-sub" style="margin:2px 0;color:var(--rust);">Revisar: '+esc(trSupDudosa(t))+' Corrígelo en «editar datos» (unidad ha | m²).</p>' : '')+
@@ -1477,7 +1538,6 @@ function renderTerrenos(){
       (t.conversacion ? '<details class="conv"><summary>ver conversación de WhatsApp</summary><pre>'+esc(t.conversacion)+'</pre></details>' : '')+
       '<div id="tr-notas-'+t.id+'"><p class="stat-sub" style="margin:4px 0 0;">'+(t.notas ? 'Notas: '+esc(t.notas) : '<em>Sin notas</em>')+'</p></div>'+
       '<div class="tr-acciones">'+etapaSel+
-        '<button class="edit-link tr-copiar" id="tr-copiar-'+t.id+'" onclick="copiarFicha(\''+t.id+'\')">mensaje de Luis</button>'+
         (!t.esquema ? '<button class="edit-link" id="tr-cond-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', \'cond\')">pedir condiciones</button>' : '')+
         '<button class="edit-link" id="tr-emb-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', \'emb\')">mensaje de la embajadora</button>'+
         '<button class="edit-link" id="tr-ficha-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', true)">solo ficha</button>'+
@@ -1486,16 +1546,15 @@ function renderTerrenos(){
         (trArchivoTipo(t)==='cuadro' ? '<button class="edit-link tr-copiar" onclick="verCuadro(\''+t.id+'\')">ver cuadro</button>' : '')+kmz+
         ((trArchivoTipo(t)==='kmz' || t.maps_url) ? '<button class="edit-link tr-copiar" id="tr-voc-'+t.id+'" onclick="calcularUbicacionTerreno(\''+t.id+'\')">'+(t.ubicacion_calculada_at || t.datos_vocacion ? 'recalcular ubicación' : 'calcular ubicación')+'</button>' : '')+
         (t.kmz_path && t.maps_url ? mapsLink : '')+
-        '<button class="edit-link" id="tr-inv-'+t.id+'" onclick="copiarInventario(\''+t.id+'\')">copiar para inventario</button>'+
         (esBodega(t) ? '' : '<button class="edit-link" onclick="editarTerreno(\''+t.id+'\')">editar datos</button>')+
-        '<button class="edit-link tr-copiar" id="tr-todo-'+t.id+'" onclick="descargarTodo(\''+t.id+'\')">descargar todo</button>'+
+        '<button class="edit-link tr-copiar" id="tr-todo-'+t.id+'" onclick="descargarTodo(\''+t.id+'\')">ZIP para inventario (todo)</button>'+
         '<button class="edit-link" onclick="elegirAdjuntos(\''+t.id+'\')">agregar archivos</button>'+
         '<button class="edit-link" onclick="startEditNotasTerreno(\''+t.id+'\')">'+(t.notas?'editar notas':'agregar notas')+'</button>'+
         (t.en_pipeline ? '' : '<button class="edit-link" onclick="agregarTerrenoAPipeline(\''+t.id+'\')">agregar a pipeline</button>')+
         '<button class="edit-link" onclick="pqAbrir(\'terreno\',\''+t.id+'\')">registrar pregunta</button>'+
         embAsignacionHTML(t)+
         '<button class="del" onclick="deleteTerreno(\''+t.id+'\')">eliminar</button>'+
-      '</div><div id="pq-form-terreno-'+t.id+'"></div>';
+      '</div><div id="apto-box-'+t.id+'"></div><div id="pq-form-terreno-'+t.id+'"></div>';
     body.appendChild(div);
   });
 }
@@ -1508,7 +1567,12 @@ function terrenosFiltrados(){
   const fEtapa = document.getElementById('tf-etapa').value;
   const fOrigen = document.getElementById('tf-origen').value;
   const q = document.getElementById('tf-buscar').value.trim().toLowerCase();
+  const fAsig = (document.getElementById('tf-asig')||{}).value || '', fVarios = (document.getElementById('tf-varios')||{}).value || '';
   return terrenos.filter(t=>{
+    if(grupoActivo && contactoClave(t)!==grupoActivo) return false;
+    if(fAsig==='sin' && embAsignaciones(t).length) return false;
+    if(fAsig==='si' && !embAsignaciones(t).length) return false;
+    if(fVarios==='varios' && grupoDe(t).length<2) return false;
     if(fTipo && t.tipo!==fTipo) return false;
     if(fOferta && (t.oferta||'terreno')!==fOferta) return false;
     if(fKmz==='pendiente' && (t.kmz_path || t.maps_url)) return false;
@@ -3830,21 +3894,82 @@ function embajadores(){ return perfiles.filter(p=>p.rol==='embajador'); }
 function embAsignaciones(t){ return prospectos.filter(c=>c.terreno_id===t.id); }
 function embEstadoHTML(t){
   const as = embAsignaciones(t); if(!as.length) return '';
-  return '<p class="stat-sub" style="margin:4px 0 0;color:var(--moss);">'+as.map(c=>'Asignado a '+esc(nombrePerfil(c.created_by))+' · '+esc(c.estado||'contacto')+
-    (c.estado==='venta' && c.monto ? ' · '+fmt(c.monto) : '')+((c.comentarios_log||[]).length ? ' · última nota: '+esc((c.comentarios_log[c.comentarios_log.length-1]||{}).texto||'') : '')).join('<br>')+'</p>';
+  return as.map(c=>'<p class="stat-sub" style="margin:4px 0 0;color:var(--moss);">Asignado a '+esc(nombrePerfil(c.created_by))+' · '+esc(c.estado||'contacto')+
+    (c.estado==='venta' && c.monto ? ' · '+fmt(c.monto) : '')+'</p>'+segPanelHTML(c, 'tr')).join('');
 }
+// ───────── Seguimiento (notas con fecha, autor y marca de edición) ─────────
+// Cada nota: { id, fecha, texto, autor, autor_nombre, editado_at?, editado_admin?, editado_admin_at? }.
+// La base de datos (v2.16) pone autor y fecha, impide editar notas ajenas a los embajadores y marca las ediciones del administrador.
+function segNotas(c){ return Array.isArray(c.comentarios_log) ? c.comentarios_log : []; }
+function segFecha(f){ if(!f) return ''; const d = new Date(String(f).slice(0,10)+'T12:00:00'); return isNaN(d) ? String(f) : d.toLocaleDateString('es-MX',{ day:'numeric', month:'short', year:'numeric' }); }
+function segNotaHTML(c, n, pref){
+  const marca = (n.editado_admin ? '<span class="seg-marca">editada por administración el '+esc(segFecha(n.editado_admin_at))+'</span>' : '')+
+    (n.editado_at && !n.editado_admin ? '<span class="seg-marca" style="color:var(--ink-soft)">editada el '+esc(segFecha(n.editado_at))+'</span>' : '');
+  return '<div class="seg-nota" id="seg-'+pref+'-'+esc(n.id||'')+'"><div class="seg-meta">'+esc(segFecha(n.fecha))+' · '+esc(n.autor_nombre || nombrePerfil(n.autor) || 'sin autor')+marca+
+    (n.id ? ' <button class="edit-link" style="display:inline;padding:0 0 0 6px;" onclick="segEditar(\''+c.id+'\',\''+esc(n.id)+'\',\''+pref+'\')">editar</button>' : '')+'</div>'+
+    '<div style="white-space:pre-wrap;font-size:13px;">'+esc(n.texto||'')+'</div></div>';
+}
+function segPanelHTML(c, pref){
+  const notas = segNotas(c), ult = notas[notas.length-1];
+  return '<details class="conv" id="segdet-'+pref+'-'+c.id+'"'+(segAbiertos.has(pref+c.id)?' open':'')+' ontoggle="segToggle(this,\''+pref+c.id+'\')"><summary>seguimiento con '+esc(nombrePerfil(c.created_by))+' ('+notas.length+' nota'+(notas.length===1?'':'s')+')'+
+    (ult ? ' · última: '+esc(segFecha(ult.fecha))+' — '+esc(String(ult.texto||'').slice(0,80))+(String(ult.texto||'').length>80?'…':'') : '')+'</summary>'+
+    '<div style="padding:6px 0 2px;">'+(notas.length ? notas.map(n=>segNotaHTML(c,n,pref)).join('') : '<p class="stat-sub">Sin notas todavía.</p>')+
+    '<textarea id="seg-nueva-'+pref+'-'+c.id+'" placeholder="Nueva nota de seguimiento (se guarda con la fecha de hoy)" style="margin-top:8px;min-height:54px;"></textarea>'+
+    '<button class="edit-link tr-copiar" onclick="segAgregar(\''+c.id+'\',\''+pref+'\')">agregar nota</button></div></details>';
+}
+const segAbiertos = new Set();
+function segToggle(el, k){ if(el.open) segAbiertos.add(k); else segAbiertos.delete(k); }
+function segEditar(pid, nid, pref){
+  const c = prospectos.find(x=>x.id===pid), n = segNotas(c).find(x=>x.id===nid), box = document.getElementById('seg-'+pref+'-'+nid);
+  if(!n || !box) return;
+  const ajena = n.autor && n.autor!==userIdActual();
+  box.innerHTML = '<div class="seg-meta">'+esc(segFecha(n.fecha))+' · '+esc(n.autor_nombre||'')+(ajena ? ' <span class="seg-marca">al guardar quedará marcada «editada por administración»</span>' : '')+'</div>'+
+    '<textarea id="seg-txt-'+pref+'-'+nid+'" style="min-height:60px;">'+esc(n.texto||'')+'</textarea>'+
+    '<button class="edit-link tr-copiar" onclick="segGuardar(\''+pid+'\',\''+nid+'\',\''+pref+'\')">guardar</button>'+
+    '<button class="edit-link" onclick="renderAll()">cancelar</button>';
+}
+async function segGuardar(pid, nid, pref){
+  const c = prospectos.find(x=>x.id===pid), txt = document.getElementById('seg-txt-'+pref+'-'+nid).value.trim();
+  if(!txt){ alert('La nota no puede quedar vacía.'); return; }
+  const log = segNotas(c).map(n=>n.id===nid ? Object.assign({}, n, { texto: txt }) : n);
+  const { error } = await client.from('prospectos').update({ comentarios_log: log }).eq('id', pid);
+  if(error){ alert('No se pudo guardar la nota: '+error.message+(/autor|regla|propias/i.test(error.message)?'':' (¿ya corriste el SQL v2.16?)')); return; }
+  segAbiertos.add(pref+pid); await loadAll(); renderAll();
+}
+async function segAgregar(pid, pref){
+  const c = prospectos.find(x=>x.id===pid), el = document.getElementById('seg-nueva-'+pref+'-'+pid), txt = el ? el.value.trim() : '';
+  if(!txt) return;
+  const log = segNotas(c).concat([{ texto: txt, fecha: todayISO() }]);
+  const { error } = await client.from('prospectos').update({ comentarios_log: log }).eq('id', pid);
+  if(error){ alert('No se pudo agregar la nota: '+error.message); return; }
+  segAbiertos.add(pref+pid); await loadAll(); renderAll();
+}
+function userIdActual(){ return userId || ''; }
+// Un solo embajador por terreno: asignar, reasignar (pasa con todo su seguimiento) o quitar.
 function embAsignacionHTML(t){
   const lista = embajadores(); if(!lista.length) return '';
-  const ya = embAsignaciones(t).map(c=>c.created_by);
-  const libres = lista.filter(e=>!ya.includes(e.id));
+  const as = embAsignaciones(t);
   let h = '';
-  if(libres.length) h += '<select onchange="if(this.value){ embAbrirAsignar(\''+t.id+'\', this.value); }" style="width:auto;"><option value="">asignar a embajador…</option>'+
-    libres.map(e=>'<option value="'+e.id+'">'+esc(e.nombre||'sin nombre')+'</option>').join('')+'</select>';
-  embAsignaciones(t).forEach(c=>{
+  if(!as.length){
+    h += '<select onchange="if(this.value){ embAbrirAsignar(\''+t.id+'\', this.value); }" style="width:auto;"><option value="">asignar a embajador…</option>'+
+      lista.map(e=>'<option value="'+e.id+'">'+esc(e.nombre||'sin nombre')+'</option>').join('')+'</select>';
+  } else {
+    const c = as[0], otros = lista.filter(e=>e.id!==c.created_by);
+    if(otros.length) h += '<select onchange="if(this.value){ embReasignar(\''+c.id+'\', this.value); }" style="width:auto;"><option value="">reasignar a…</option>'+
+      otros.map(e=>'<option value="'+e.id+'">'+esc(e.nombre||'sin nombre')+'</option>').join('')+'</select>';
     h += '<button class="edit-link" onclick="embDocumentos(\''+c.id+'\')">documentos con '+esc(nombrePerfil(c.created_by))+'</button>';
-    h += '<button class="edit-link" onclick="embQuitar(\''+c.id+'\')">quitar a '+esc(nombrePerfil(c.created_by))+'</button>';
-  });
+    h += '<button class="edit-link" style="color:var(--rust)" onclick="embQuitar(\''+c.id+'\')">quitar a '+esc(nombrePerfil(c.created_by))+'</button>';
+  }
   return h+'<div id="emb-box-'+t.id+'"></div>';
+}
+async function embReasignar(prospectoId, embId){
+  const c = prospectos.find(x=>x.id===prospectoId), e = perfiles.find(p=>p.id===embId);
+  const antes = nombrePerfil(c.created_by), despues = e ? (e.nombre||'') : '';
+  if(!confirm('¿Reasignar el terreno '+(c.terreno_folio||'')+' de '+antes+' a '+despues+'?\n\nDeja de aparecer en el panel de '+antes+' y aparece en el de '+despues+' con todas las notas y documentos.')){ renderAll(); return; }
+  const log = segNotas(c).concat([{ texto: 'Reasignado de '+antes+' a '+despues+'.', fecha: todayISO() }]);
+  const { error } = await client.from('prospectos').update({ created_by: embId, comentarios_log: log, asignado_at: new Date().toISOString() }).eq('id', prospectoId);
+  if(error){ alert('No se pudo reasignar: '+error.message); }
+  await loadAll(); renderAll();
 }
 const EMB_MSJ_INI = '—— Mensaje sugerido para el primer contacto ——\n', EMB_MSJ_FIN = '\n—— Fin del mensaje ——\n\n';
 function embFicha(t){
@@ -3855,6 +3980,8 @@ function embAbrirAsignar(terrenoId, embId){
   const t = terrenos.find(x=>x.id===terrenoId), e = perfiles.find(p=>p.id===embId), box = document.getElementById('emb-box-'+terrenoId);
   box.innerHTML = '<div class="mr-resumen" style="display:block;margin-top:8px;">'+
     '<p class="stat-sub" style="margin:0 0 6px;"><strong>Asignar el terreno '+esc(t.folio||'')+' a '+esc(e.nombre||'')+'</strong> para la venta del DVT. Verá la ficha del terreno, sus archivos (KMZ, planos y fotos) y los documentos que adjuntes aquí.</p>'+
+    (function(){ const otros = grupoDe(t).filter(x=>x.id!==t.id && !embAsignaciones(x).length);
+      return otros.length ? '<label style="display:flex;gap:8px;align-items:center;margin:6px 0;"><input type="checkbox" id="emb-grupo-'+terrenoId+'" checked style="width:auto;"> Asignar también sus otros '+otros.length+' registros sin asignar ('+otros.map(x=>esc(x.folio||'')).join(', ')+')</label>' : ''; })()+
     '<label>Documentos para '+esc(e.nombre||'')+' (opcional; PDF u otros, hasta 15 MB cada uno)</label><input type="file" id="emb-docs-'+terrenoId+'" multiple>'+
     '<button class="edit-link tr-copiar" id="emb-btn-'+terrenoId+'" onclick="embAsignar(\''+terrenoId+'\',\''+embId+'\')">asignar</button>'+
     '<button class="edit-link" onclick="renderTerrenos()">cancelar</button></div>';
@@ -3871,10 +3998,18 @@ async function embSubirDocs(prospectoId, files){
   return fallas;
 }
 async function embAsignar(terrenoId, embId){
-  const t = terrenos.find(x=>x.id===terrenoId), e = perfiles.find(p=>p.id===embId);
-  const btn = document.getElementById('emb-btn-'+terrenoId), inp = document.getElementById('emb-docs-'+terrenoId);
-  const files = inp ? [...inp.files] : [];
+  const chk = document.getElementById('emb-grupo-'+terrenoId);
+  const t0 = terrenos.find(x=>x.id===terrenoId);
+  const extra = (chk && chk.checked) ? grupoDe(t0).filter(x=>x.id!==terrenoId && !embAsignaciones(x).length) : [];
+  const btn = document.getElementById('emb-btn-'+terrenoId);
   if(btn){ btn.disabled = true; btn.textContent = 'asignando…'; }
+  for(const x of extra){ await embAsignarUno(x.id, embId, []); }
+  const inp = document.getElementById('emb-docs-'+terrenoId);
+  await embAsignarUno(terrenoId, embId, inp ? [...inp.files] : []);
+  await loadAll(); renderAll();
+}
+async function embAsignarUno(terrenoId, embId, files){
+  const t = terrenos.find(x=>x.id===terrenoId), e = perfiles.find(p=>p.id===embId);
   const pid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch=>{ const r = crypto.getRandomValues(new Uint8Array(1))[0] & 15; return (ch==='x' ? r : (r&3|8)).toString(16); });
   const tipo = { propietario:'Propietario', corredor:'Corredor independiente', asesor:'Asesor Inmobiliario' }[t.rol] || 'Propietario';
   const { error } = await client.from('prospectos').insert({
@@ -3888,7 +4023,6 @@ async function embAsignar(terrenoId, embId){
     const fallas = await embSubirDocs(pid, files);
     if(fallas.length) alert('Se asignó el terreno, pero no se subieron estos documentos'+(fallas.some(f=>/bucket|not found/i.test(f))?' (falta correr el SQL v2.8)':'')+':\n'+fallas.join('\n'));
   }
-  await loadAll(); renderAll();
 }
 // Documentos de una asignación: los que sube Jorge y los que sube el embajador
 async function embDocumentos(prospectoId){
@@ -3921,7 +4055,7 @@ async function embAgregar(prospectoId){
 }
 async function embQuitar(prospectoId){
   const c = prospectos.find(x=>x.id===prospectoId);
-  if(!confirm('¿Quitar la asignación a '+nombrePerfil(c.created_by)+'? Se borra ese contacto de su pipeline, con sus notas y documentos.')) return;
+  if(!confirm('¿Quitar la asignación a '+nombrePerfil(c.created_by)+'?\n\nDeja de aparecer en su panel y se borran sus notas y documentos de este terreno. Si quieres pasarlo a otro embajador con su seguimiento, usa «reasignar a…».')) return;
   const { data: docs } = await client.storage.from('asignaciones').list(prospectoId, { limit: 100 });
   if(docs && docs.length) await client.storage.from('asignaciones').remove(docs.map(f=>prospectoId+'/'+f.name));
   const { error } = await client.from('prospectos').delete().eq('id', prospectoId);
@@ -3963,19 +4097,27 @@ async function descargarTodo(id){
   const t = terrenos.find(x=>x.id===id);
   const btn = document.getElementById('tr-todo-'+id), antes = btn ? btn.textContent : '';
   const base = (t.folio || t.id);
-  const texto = '\uFEFF' + informacionCompleta(t);
+  let texto = '\uFEFF' + informacionCompleta(t);
+  const inventario = '\uFEFF' + vocTextoInventario(t);
+  const seguimiento = embAsignaciones(t).map(c=>'SEGUIMIENTO CON '+nombrePerfil(c.created_by).toUpperCase()+' · estado: '+(c.estado||'contacto')+'\n'+
+    segNotas(c).map(n=>'['+(n.fecha||'')+'] '+(n.autor_nombre||'')+(n.editado_admin ? ' (editada por administración el '+(n.editado_admin_at||'')+')' : (n.editado_at ? ' (editada el '+n.editado_at+')' : ''))+': '+(n.texto||'')).join('\n')).join('\n\n');
   // archivos: el principal y los adjuntos (sin repetir)
   const lista = [];
   const vistos = new Set();
   (Array.isArray(t.archivos) ? t.archivos : []).forEach(a=>{ if(!vistos.has(a.path)){ vistos.add(a.path); lista.push({ path:a.path, nombre:a.nombre }); } });
   if(t.kmz_path && !vistos.has(t.kmz_path)) lista.push({ path:t.kmz_path, nombre: base+(trArchivoTipo(t)==='cuadro'?'_cuadro':'')+'.'+extDe(t.kmz_path) });
-  if(!lista.length){ descargarArchivo(base+'_informacion.txt', texto, 'text/plain;charset=utf-8'); return; }
   try{
     if(btn){ btn.textContent = 'preparando…'; btn.disabled = true; }
     await cargarScript(LIBS.jszip);
     const zip = new JSZip();
-    zip.file(base+'_informacion.txt', texto);
+    zip.file(base+'_inventario.txt', inventario);
+    zip.file(base+'_informacion_completa.txt', texto);
+    if(seguimiento) zip.file(base+'_seguimiento_embajador.txt', '\uFEFF'+seguimiento);
     const fallas = [];
+    if(t.apto_pdf && (t.apto_estado==='emitido' || t.apto_estado==='revisar')){
+      const r = await client.storage.from('apto-dictamen').download(t.apto_pdf);
+      if(r.data) zip.file(t.apto_pdf.split('/').pop(), r.data); else fallas.push('Terreno apto para Dictamen (PDF)');
+    }
     for(const a of lista){
       const { data, error } = await client.storage.from('kmz-terrenos').createSignedUrl(a.path, 300);
       if(error || !data){ fallas.push(a.nombre); continue; }
@@ -3991,6 +4133,7 @@ async function descargarTodo(id){
     setTimeout(()=>URL.revokeObjectURL(url), 2000);
   }catch(e){
     alert('No se pudo armar el ZIP ('+e.message+'). Se descargará solo la información en texto.');
+    texto += '\n\n' + inventario.replace('\uFEFF','') + (seguimiento ? '\n\n'+seguimiento : '');
     descargarArchivo(base+'_informacion.txt', texto, 'text/plain;charset=utf-8');
   }finally{
     if(btn){ btn.textContent = antes; btn.disabled = false; }
@@ -4087,7 +4230,7 @@ function aptoTarjetaHTML(t){
   const fechas = 'emitido el '+esc(aptoFechaCorta(t.apto_emitido))+' · '+(aptoVencido(t) ? '<span style="color:var(--rust)">venció el '+esc(aptoFechaCorta(t.apto_vence))+'</span>' : 'válido hasta el '+esc(aptoFechaCorta(t.apto_vence)));
   if(est==='revisar') return '<p class="stat-sub" style="margin:4px 0;color:var(--rust);">Terreno apto: revisa estos avisos antes de enviarlo ('+fechas+').'+listaAvisos+'<br>'+
       b('ver PDF','aptoPDF')+b('ver nota interna','aptoNota')+b('está bien, liberar','aptoLiberar')+b('generar de nuevo','aptoGenerar')+'</p>';
-  return '<p class="stat-sub" style="margin:4px 0;color:var(--moss);">Terreno apto para Dictamen: '+fechas+(t.apto_nombre ? ' · «'+esc(t.apto_nombre)+'»' : '')+'.'+
+  return '<p class="stat-sub" style="margin:4px 0;color:var(--moss);">Terreno apto para Dictamen: '+fechas+(t.apto_nombre ? ' · «'+esc(t.apto_nombre)+'»' : '')+(t.apto_presenta ? ' · presentado por '+esc(t.apto_presenta) : '')+'.'+
       (avisos.length ? '<span style="color:var(--ink)">'+listaAvisos+'</span>' : '')+'<br>'+
       b('descargar PDF','aptoPDF')+b('copiar mensaje de envío','aptoMensaje',' id="tr-aptomsg-'+t.id+'"')+b('ver nota interna','aptoNota')+b(aptoVencido(t) ? 'renovar (nueva fecha)' : 'generar de nuevo','aptoGenerar')+'</p>';
 }
@@ -4106,16 +4249,33 @@ async function aptoNombreSugerido(t){
 async function aptoGenerar(id){
   const t = terrenos.find(x=>x.id===id);
   if(!t || !aptoElegible(t)){ alert('Este terreno no tiene KMZ: el documento necesita el polígono.'); return; }
-  const btn = document.getElementById('tr-apto-'+id); if(btn){ btn.disabled = true; btn.textContent = 'preparando…'; }
+  const box = document.getElementById('apto-box-'+id); if(!box) return;
+  box.innerHTML = '<p class="stat-sub">Preparando…</p>';
   const sugerido = t.apto_nombre || await aptoNombreSugerido(t);
-  if(btn){ btn.disabled = false; btn.textContent = 'generar Terreno apto'; }
-  const nombre = prompt('Nombre del predio para el documento.\nAparece así: «Revisamos el predio ___, de '+(t.superficie_ha ? trSupTxt(t) : 'X ha')+' en '+(t.municipio||'…')+'…»\n\nEjemplos: El Mezquite · Rancho San José · Parcela 12', sugerido || '');
-  if(nombre===null) return;
-  const limpio = nombre.trim().replace(/^\s*(el\s+)?predio\s+/i,'');
-  if(limpio.length < 2){ alert('Escribe el nombre del predio.'); return; }
-  const { data, error } = await client.rpc('solicitar_apto', { p_id: id, p_nombre: limpio });
-  if(error){ alert('No se pudo solicitar el documento: '+error.message); return; }
-  t.apto_nombre = limpio;
+  const asesor = t.rol==='asesor' || t.rol==='corredor';
+  box.innerHTML = '<div class="mr-resumen apto-box" style="display:block;margin-top:8px;">'+
+    '<p class="stat-sub" style="margin:0 0 4px;"><strong>Verifica antes de generar el Terreno apto para Dictamen</strong></p>'+
+    '<label>Nombre del predio <span class="stat-sub" style="display:inline;">(sin superficie ni municipio; el documento los pone solo)</span></label>'+
+    '<input id="apto-nom-'+id+'" maxlength="120" value="'+esc(sugerido||'')+'" placeholder="Ej.: El Mezquite · Rancho San José · Parcela 12">'+
+    '<label>'+(asesor ? 'Presentado por ('+esc(trLabel('rol',t.rol))+')' : 'Propietario')+' <span class="stat-sub" style="display:inline;">(así aparece en el documento)</span></label>'+
+    '<input id="apto-pre-'+id+'" maxlength="120" value="'+esc(t.apto_presenta || t.nombre || '')+'">'+
+    '<p class="stat-sub" style="margin:6px 0;">El documento dirá: «Revisamos el predio «<span id="apto-prev-'+id+'">'+esc(sugerido||'…')+'</span>»: '+esc(t.superficie_ha ? trSupTxt(t) : 'X ha')+' en '+esc(t.municipio||'…')+'…»</p>'+
+    '<button class="edit-link tr-copiar" id="apto-ok-'+id+'" onclick="aptoConfirmar(\''+id+'\')">generar</button>'+
+    '<button class="edit-link" onclick="document.getElementById(\'apto-box-'+id+'\').innerHTML=\'\'">cancelar</button></div>';
+  const inp = document.getElementById('apto-nom-'+id);
+  inp.addEventListener('input', ()=>{ document.getElementById('apto-prev-'+id).textContent = inp.value.trim().replace(/^\s*(el\s+)?predio\s+/i,'') || '…'; });
+  inp.focus();
+}
+async function aptoConfirmar(id){
+  const t = terrenos.find(x=>x.id===id);
+  const nombre = document.getElementById('apto-nom-'+id).value.trim().replace(/^\s*(el\s+)?predio\s+/i,'');
+  const presenta = document.getElementById('apto-pre-'+id).value.trim();
+  if(nombre.length < 2){ alert('Escribe el nombre del predio.'); return; }
+  if(presenta.length < 2){ alert('Escribe el nombre de quien presenta el terreno.'); return; }
+  const btn = document.getElementById('apto-ok-'+id); if(btn){ btn.disabled = true; btn.textContent = 'solicitando…'; }
+  const { data, error } = await client.rpc('solicitar_apto', { p_id: id, p_nombre: nombre, p_presenta: presenta });
+  if(error){ alert('No se pudo solicitar el documento: '+error.message+(/p_presenta|function/i.test(error.message)?' (¿ya corriste el SQL v2.16?)':'')); if(btn){ btn.disabled = false; btn.textContent = 'generar'; } return; }
+  t.apto_nombre = nombre; t.apto_presenta = presenta;
   if(data==='en_proceso'){ alert('Este documento ya se está generando.'); }
   else { t.apto_estado = 'solicitado'; t.apto_solicitado_at = new Date().toISOString(); t.apto_error = null; }
   renderTerrenos(); aptoVigilar();
@@ -4129,7 +4289,7 @@ function aptoVigilar(){
     const ids = terrenos.filter(t=>t.apto_estado==='solicitado' || t.apto_estado==='procesando').map(t=>t.id);
     if(!ids.length) return;
     const { data } = await client.from('terrenos_captados')
-      .select('id,apto_estado,apto_nombre,apto_solicitado_at,apto_emitido,apto_vence,apto_pdf,apto_nota,apto_avisos,apto_error').in('id', ids);
+      .select('id,apto_estado,apto_nombre,apto_presenta,apto_solicitado_at,apto_emitido,apto_vence,apto_pdf,apto_nota,apto_avisos,apto_error').in('id', ids);
     let cambio = false;
     (data||[]).forEach(r=>{ const t = terrenos.find(x=>x.id===r.id); if(t && (t.apto_estado!==r.apto_estado || t.apto_pdf!==r.apto_pdf)){ Object.assign(t, r); cambio = true; } });
     if(cambio) renderTerrenos();
