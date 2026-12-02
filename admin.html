@@ -650,6 +650,7 @@ async function init(){
   await loadAll();
   renderAll();
   autoUbicacion();
+  embActualizarMensajes();
 }
 // Al abrir el CRM: calcula en segundo plano los terrenos con KMZ que aún no tienen ubicación
 async function autoUbicacion(){
@@ -1539,7 +1540,7 @@ function renderTerrenos(){
       '<div id="tr-notas-'+t.id+'"><p class="stat-sub" style="margin:4px 0 0;">'+(t.notas ? 'Notas: '+esc(t.notas) : '<em>Sin notas</em>')+'</p></div>'+
       '<div class="tr-acciones">'+etapaSel+
         (!t.esquema ? '<button class="edit-link" id="tr-cond-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', \'cond\')">pedir condiciones</button>' : '')+
-        '<button class="edit-link" id="tr-emb-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', \'emb\')">mensaje de la embajadora</button>'+
+        '<button class="edit-link" id="tr-emb-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', \'emb\')">mensaje del embajador</button>'+
         '<button class="edit-link" id="tr-ficha-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', true)">solo ficha</button>'+
         (trArchivoTipo(t)==='kmz' ? '<button class="edit-link tr-copiar" onclick="verMapa(\''+t.id+'\')">ver en mapa</button>' : '')+
         (aptoElegible(t) && !t.apto_estado ? '<button class="edit-link tr-copiar" id="tr-apto-'+t.id+'" onclick="aptoGenerar(\''+t.id+'\')">generar Terreno apto</button>' : '')+
@@ -1805,18 +1806,33 @@ function mensajeCondiciones(t){
     : 'Para presentarlo a nuestros clientes, ¿cómo prefieres trabajar con nosotros? Responde 1 o 2:\n1. Nos das el precio que quieres recibir y nuestro margen va encima.\n2. Comisión sobre el precio de venta, más IVA.';
 }
 // Primer mensaje de la embajadora: el análisis ya hecho y el Dictamen como opción (texto de Jorge, 18 nov)
+// Nombre para saludar: «Altare Bienes Raíces (Liliana Gómez)» → «Liliana»
+function nombreSaludo(t){
+  const m = String(t.nombre||'').match(/\(([^)]+)\)/);
+  return primerNombre(m ? m[1] : t.nombre);
+}
+// Primer mensaje del embajador, con el análisis «Terreno apto» y las presentaciones (aprobado el 2 dic 2026).
+// nombreEmb: nombre completo de quien lo envía; en el panel del embajador se pone el de su sesión ([nombre]).
 function mensajeEmbajadora(t, nombreEmb){
-  const nom = primerNombre(t.nombre), as = esAsesorT(t), cosa = trPalabra(t);
-  const su = as ? elCosa(t) + ' de tu cliente' : 'tu ' + cosa;
+  const nom = nombreSaludo(t), as = esAsesorT(t), cosa = trPalabra(t);
+  const sup = esBodega(t) ? (bod(t).m2_construidos ? bodN(bod(t).m2_construidos)+' m² construidos' : '') : trSupTxt(t);
+  const lugar = (t.municipio ? ' en '+t.municipio : '') + (sup ? ' ('+sup+')' : '');
+  const quien = String(nombreEmb || sesionNombre || '[nombre]').replace(/\s+embajador(a)?\s*$/i,'').trim();
+  const lo = esBodega(t) ? 'presentarla' : 'presentarlo', apto = esBodega(t) ? 'apta' : 'apto';
   return [
-    'Hola' + (nom ? ' '+nom : '') + ', te escribe ' + (nombreEmb || primerNombre(sesionNombre) || '[nombre]') + ', del equipo de Urbakasa.', '',
-    'Terminamos de revisar ' + su + (trPredio(t) ? (as ? ': ' : ' de ') + trPredio(t) : (t.municipio ? ' en '+t.municipio : '')) + ' y ya está disponible para presentar a nuestros clientes. Te comparto el resultado del análisis.', '',
-    'Además, ponemos a tu disposición una opción para agilizar la venta:',
-    'El Dictamen de Viabilidad Territorial es un análisis que permite a desarrolladores, fondos de inversión y empresas en expansión evaluar más fácil la compra; es información que piden antes de hacer una oferta.', '',
-    as ? 'Te mando dos presentaciones: una para ti y otra para tu cliente, por si se la quieres compartir.'
-       : 'Te comparto la presentación para que conozcas cómo funciona.',
-    'Es opcional, te invito a leerlo y con gusto aclaramos las preguntas que surjan.'
+    'Hola' + (nom ? ' '+nom : ''),
+    'Te saluda ' + quien + ', del equipo de Urbakasa.', '',
+    (as ? 'Revisamos ' + elCosa(t) + ' de tu cliente' : 'Revisamos tu ' + cosa) + lugar + ' y ya está disponible para '+lo+' a nuestros clientes.', '',
+    'También queremos ponerte a disposición una opción para agilizar la venta: el Dictamen de Viabilidad Territorial. Es el análisis que piden desarrolladores, fondos de inversión y empresas en expansión antes de hacer una oferta; con él evalúan la compra más rápido y con más confianza.', '',
+    as ? 'Te comparto tres documentos:\n• El análisis donde verificamos que ' + elCosa(t) + ' es ' + apto + ' para el Dictamen.\n• Una presentación para ti.\n• Otra para tu cliente, para que se la puedas compartir.'
+       : 'Te comparto dos documentos:\n• El análisis donde verificamos que tu ' + cosa + ' es ' + apto + ' para el Dictamen.\n• Una presentación para que conozcas cómo funciona.', '',
+    'Es opcional. Por favor léelo con calma y cuéntame qué preguntas te surgen.'
   ].join('\n');
+}
+// Cuando contesta el primer mensaje: se propone el día para platicarlo
+function mensajeEmbajadoraSeguimiento(t){
+  const nom = nombreSaludo(t);
+  return 'Gracias' + (nom ? ', '+nom : '') + '. ¿Qué día de esta semana podemos platicarlo?';
 }
 async function copiarFicha(id, soloFicha){
   const t = terrenos.find(x=>x.id===id);
@@ -3971,7 +3987,19 @@ async function embReasignar(prospectoId, embId){
   if(error){ alert('No se pudo reasignar: '+error.message); }
   await loadAll(); renderAll();
 }
-const EMB_MSJ_INI = '—— Mensaje sugerido para el primer contacto ——\n', EMB_MSJ_FIN = '\n—— Fin del mensaje ——\n\n';
+const EMB_MSJ_INI = '—— Mensaje sugerido para el primer contacto ——\n', EMB_MSJ_FIN = '\n—— Fin del mensaje ——\n\n', EMB_SEG_INI = '\n—— Cuando conteste ——\n';
+// Una vez: las asignaciones que ya existen pasan al mensaje aprobado el 2 dic 2026 (solo cambia el bloque del mensaje)
+async function embActualizarMensajes(){
+  for(const c of prospectos){
+    const f = c.terreno_ficha || '';
+    if(f.indexOf(EMB_MSJ_INI)!==0 || f.indexOf(EMB_SEG_INI)>0) continue;
+    const t = terrenos.find(x=>x.id===c.terreno_id), fin = f.indexOf('\n—— Fin del mensaje ——');
+    if(!t || fin<0) continue;
+    const nueva = EMB_MSJ_INI + mensajeEmbajadora(t, '[nombre]') + EMB_SEG_INI + mensajeEmbajadoraSeguimiento(t) + f.slice(fin);
+    const { error } = await client.from('prospectos').update({ terreno_ficha: nueva }).eq('id', c.id);
+    if(!error) c.terreno_ficha = nueva;
+  }
+}
 function embFicha(t){
   // ficha para el embajador: datos del terreno y contacto, sin condiciones con Urbakasa ni notas internas
   return fichaTerreno(t).replace(/\*/g,'').split('\n').filter(l=>!/^(Condiciones con Urbakasa|Autorización)/.test(l)).join('\n');
@@ -4015,7 +4043,7 @@ async function embAsignarUno(terrenoId, embId, files){
   const { error } = await client.from('prospectos').insert({
     id: pid, created_by: embId, canal: 'embajador', estado: 'contacto', fecha: todayISO(),
     nombre: (t.nombre||'Sin nombre')+' · terreno '+(t.folio||''), telefono: t.whatsapp ? trTel(t.whatsapp) : '', tipo,
-    terreno_id: t.id, terreno_folio: t.folio || null, terreno_ficha: EMB_MSJ_INI + mensajeEmbajadora(t, '[nombre]') + EMB_MSJ_FIN + embFicha(t), asignado_at: new Date().toISOString(),
+    terreno_id: t.id, terreno_folio: t.folio || null, terreno_ficha: EMB_MSJ_INI + mensajeEmbajadora(t, '[nombre]') + EMB_SEG_INI + mensajeEmbajadoraSeguimiento(t) + EMB_MSJ_FIN + embFicha(t), asignado_at: new Date().toISOString(),
     comentarios_log: [{ texto: 'Asignado por Jorge para la venta del DVT (terreno '+(t.folio||'')+').', fecha: todayISO() }]
   });
   if(error){ alert('No se pudo asignar'+(/terreno_/.test(error.message)?' (falta correr el SQL v2.7)':'')+': '+error.message); }
@@ -4232,7 +4260,7 @@ function aptoTarjetaHTML(t){
       b('ver PDF','aptoPDF')+b('ver nota interna','aptoNota')+b('está bien, liberar','aptoLiberar')+b('generar de nuevo','aptoGenerar')+'</p>';
   return '<p class="stat-sub" style="margin:4px 0;color:var(--moss);">Terreno apto para Dictamen: '+fechas+(t.apto_nombre ? ' · «'+esc(t.apto_nombre)+'»' : '')+(t.apto_presenta ? ' · presentado por '+esc(t.apto_presenta) : '')+'.'+
       (avisos.length ? '<span style="color:var(--ink)">'+listaAvisos+'</span>' : '')+'<br>'+
-      b('descargar PDF','aptoPDF')+b('copiar mensaje de envío','aptoMensaje',' id="tr-aptomsg-'+t.id+'"')+b('ver nota interna','aptoNota')+b(aptoVencido(t) ? 'renovar (nueva fecha)' : 'generar de nuevo','aptoGenerar')+'</p>';
+      b('descargar PDF','aptoPDF')+b('copiar mensaje con el análisis','aptoMensaje',' id="tr-aptomsg-'+t.id+'"')+b('ver nota interna','aptoNota')+b(aptoVencido(t) ? 'renovar (nueva fecha)' : 'generar de nuevo','aptoGenerar')+'</p>';
 }
 async function aptoNombreSugerido(t){
   // Nombre del polígono dentro del KMZ, si trae uno útil
@@ -4314,14 +4342,11 @@ async function aptoLiberar(id){
   const t = terrenos.find(x=>x.id===id); if(t) t.apto_estado = 'emitido';
   renderTerrenos();
 }
-// Mensaje base aprobado (18 nov 2026); al asesor o corredor, «el terreno de tu cliente»
+// Mismo mensaje del embajador (2 dic 2026), firmado por quien tiene la sesión
 function aptoMensaje(id){
   const t = terrenos.find(x=>x.id===id); if(!t) return;
-  const n = t.apto_nombre || t.municipio || '';
-  const terreno = (t.rol==='asesor' || t.rol==='corredor') ? 'el terreno de tu cliente, '+n+',' : 'el terreno '+n;
-  const msg = 'Revisamos '+terreno+' y ya está en nuestra cartera para presentarlo a nuestros clientes. Te compartimos un documento con lo que encontramos y con una opción para potenciar su venta. ¿Lo platicamos esta semana?';
-  copiarTexto(msg).then(()=>{
-    const b = document.getElementById('tr-aptomsg-'+id); if(b){ b.textContent = 'copiado ✓'; setTimeout(()=>b.textContent='copiar mensaje de envío', 1500); }
+  copiarTexto(mensajeEmbajadora(t)).then(()=>{
+    const b = document.getElementById('tr-aptomsg-'+id); if(b){ b.textContent = 'copiado ✓'; setTimeout(()=>b.textContent='copiar mensaje con el análisis', 1500); }
   });
 }
 

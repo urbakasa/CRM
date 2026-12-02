@@ -175,6 +175,7 @@
 <script>
 const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let userId = null;
+let sesionNombreCompleto = '';
 let sesionNombre = '';   // firma del mensaje sugerido: el nombre de quien tiene la sesión
 let misContactos = [];
 
@@ -186,6 +187,7 @@ async function init(){
   userId = data.session.user.id;
   document.getElementById('who-am-i').textContent = perfil.nombre || data.session.user.email;
   sesionNombre = (perfil.nombre || '').trim().split(/\s+/)[0] || '';
+  sesionNombreCompleto = (perfil.nombre || '').trim();
   await Promise.all([loadContacts(), loadAvisos()]);
 }
 
@@ -329,18 +331,28 @@ async function verTerreno(id){
     '<button id="asig-btn" onclick="subirDocs(\''+c.id+'\')" style="margin-top:8px;">Subir</button> '+
     '<button onclick="document.getElementById(\'terreno-modal\').remove()" style="margin-top:8px;">Cerrar</button></div>';
   // La asignación puede traer un mensaje sugerido para el primer contacto (18 nov 2026)
-  let ficha = c.terreno_ficha || '', msj = '';
+  let ficha = c.terreno_ficha || '', msj = '', seg = '';
   const mi = ficha.indexOf('—— Mensaje sugerido para el primer contacto ——'), mf = ficha.indexOf('—— Fin del mensaje ——');
   if(mi === 0 && mf > 0){ msj = ficha.slice(ficha.indexOf('\n')+1, mf).trim(); ficha = ficha.slice(mf + '—— Fin del mensaje ——'.length).trim(); }
-  if(msj && sesionNombre) msj = msj.replace(/te escribe [^,\n]+, del equipo de Urbakasa/, 'te escribe ' + sesionNombre + ', del equipo de Urbakasa');
+  const ms = msj.indexOf('—— Cuando conteste ——');
+  if(ms >= 0){ seg = msj.slice(ms + '—— Cuando conteste ——'.length).trim(); msj = msj.slice(0, ms).trim(); }
+  const yo = (sesionNombreCompleto || sesionNombre).replace(/\s+embajador(a)?\s*$/i,'').trim();
+  if(msj && yo) msj = msj.replace('[nombre]', yo).replace(/te escribe [^,\n]+, del equipo de Urbakasa/, 'te escribe ' + yo + ', del equipo de Urbakasa');
   const fbox = document.getElementById('terreno-ficha');
   if(msj){
-    const t = document.createElement('p'); t.style.cssText = 'margin:0 0 6px;'; t.innerHTML = '<strong>Mensaje sugerido para el primer contacto</strong> (adjunta el análisis y la presentación)';
+    const t = document.createElement('p'); t.style.cssText = 'margin:0 0 6px;'; t.innerHTML = '<strong>Mensaje sugerido para el primer contacto</strong> (adjunta el análisis Terreno apto y las presentaciones)';
     const m = document.createElement('pre'); m.style.cssText = 'white-space:pre-wrap;margin:0 0 8px;font:13px/1.55 inherit;font-family:inherit;border-left:2px solid var(--line);padding-left:10px;'; m.textContent = msj;
     const b = document.createElement('p'); b.style.cssText = 'margin:0 0 16px;';
     b.innerHTML = '<button id="msj-copiar">copiar mensaje</button>' + (dig.length===10 ? ' <a href="https://wa.me/52'+dig+'?text='+encodeURIComponent(msj)+'" target="_blank" rel="noopener" class="wa-btn">abrir WhatsApp con el mensaje</a>' : '');
     fbox.appendChild(t); fbox.appendChild(m); fbox.appendChild(b);
     document.getElementById('msj-copiar').onclick = async ()=>{ const bt = document.getElementById('msj-copiar'); try{ await navigator.clipboard.writeText(msj); bt.textContent = '¡copiado!'; }catch(e){ bt.textContent = 'no se pudo copiar'; } setTimeout(()=>bt.textContent='copiar mensaje', 1600); };
+    if(seg){
+      const t2 = document.createElement('p'); t2.style.cssText = 'margin:0 0 6px;'; t2.innerHTML = '<strong>Cuando conteste</strong> (para acordar cuándo platicarlo)';
+      const m2 = document.createElement('pre'); m2.style.cssText = m.style.cssText; m2.textContent = seg;
+      const b2 = document.createElement('p'); b2.style.cssText = 'margin:0 0 16px;'; b2.innerHTML = '<button id="seg-copiar">copiar respuesta</button>';
+      fbox.appendChild(t2); fbox.appendChild(m2); fbox.appendChild(b2);
+      document.getElementById('seg-copiar').onclick = async ()=>{ const bt = document.getElementById('seg-copiar'); try{ await navigator.clipboard.writeText(seg); bt.textContent = '¡copiado!'; }catch(e){ bt.textContent = 'no se pudo copiar'; } setTimeout(()=>bt.textContent='copiar respuesta', 1600); };
+    }
   }
   const pre = document.createElement('pre');
   pre.style.cssText = 'white-space:pre-wrap;margin:0;font:13px/1.55 inherit;font-family:inherit;';
