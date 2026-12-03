@@ -94,12 +94,34 @@
     return n ? n.charAt(0).toUpperCase()+n.slice(1).toLowerCase() : '';
   }
   function mensajeVence(c){
-    const nom = saludoDe(c), as = c.terreno_rol==='asesor' || c.terreno_rol==='corredor' || /Asesor|Corredor/.test(c.tipo||'');
+    const nom = saludoDe(c), as = esAsesor(c);
     const lugar = c.terreno_municipio ? ' en '+c.terreno_municipio : '';
     return ['Qué tal' + (nom ? ', '+nom : '') + '. ¿Cómo estás?', '',
       as ? 'Te escribo porque el análisis del terreno de tu cliente'+lugar+' está vigente hasta el '+fechaLarga(c.apto_vence)+'. Si a tu cliente le interesa avanzar con el Dictamen de Viabilidad Territorial, es buen momento para hacerlo con la información que ya revisamos.'
          : 'Te escribo porque el análisis de tu terreno'+lugar+' está vigente hasta el '+fechaLarga(c.apto_vence)+'. Si te interesa avanzar con el Dictamen de Viabilidad Territorial, es buen momento para hacerlo con la información que ya revisamos.', '',
       '¿Te comparto la lista de documentos necesarios para trabajarlo?'].join('\n');
   }
-  window.UKEmb = { ESTADOS, estadoLabel, estadoColor, estadoSelect, estadoChip, alertasDe, kpis, kpisHTML, filtra, mensajeVence, esPropio, esc };
+  function esAsesor(c){ return c.terreno_rol==='asesor' || c.terreno_rol==='corredor' || /Asesor|Corredor/.test(c.tipo||''); }
+  // Cuando acepta el Dictamen: mensaje que acompaña al PDF de Documentos y Pago (texto aprobado el 3 dic 2026)
+  function mensajeDocsPago(c, correo){
+    const nom = saludoDe(c), as = esAsesor(c), lugar = c.terreno_municipio ? ' en '+c.terreno_municipio : '';
+    const via = correo ? 'por aquí o al correo '+correo : 'por aquí';
+    return as ? ['Gracias' + (nom ? ', '+nom : '') + '. Qué gusto que avancemos con el Dictamen de Viabilidad Territorial del terreno de tu cliente'+lugar+'.', '',
+        'Te comparto el documento con lo necesario para iniciar, para que lo revises con tu cliente:',
+        '• Los documentos del terreno', '• Los datos para el contrato, que se firma de forma electrónica', '• Los datos para el pago', '',
+        'Pueden enviarme la información '+via+' conforme la tengan, junto con el comprobante de pago. En cuanto tengamos el contrato firmado, el pago y los documentos, el Dictamen queda listo en 5 días hábiles.', '',
+        'Cualquier pregunta, estoy a la orden.'].join('\n')
+      : ['Gracias' + (nom ? ', '+nom : '') + '. Qué gusto que avancemos con el Dictamen de Viabilidad Territorial de tu terreno'+lugar+'.', '',
+        'Te comparto el documento con lo necesario para iniciar:',
+        '• Los documentos del terreno', '• Los datos para tu contrato, que firmas de forma electrónica', '• Los datos para el pago', '',
+        'Puedes enviarme la información '+via+' conforme la tengas, junto con tu comprobante de pago. En cuanto tengamos tu contrato firmado, tu pago y tus documentos, el Dictamen queda listo en 5 días hábiles.', '',
+        'Cualquier pregunta, estoy a la orden.'].join('\n');
+  }
+  // Material fijo para embajadores (carpeta privada «material-embajadores»): ruta, nombre del archivo que recibe el prospecto y etiqueta
+  const MATERIAL = [
+    { path:'presentacion-propietarios.pdf', nombre:'Urbakasa_DVT_Propietarios.pdf', label:'Presentación para propietarios' },
+    { path:'presentacion-asesores.pdf',     nombre:'Urbakasa_DVT_Asesores.pdf',     label:'Presentación para asesores' },
+    { path:'documentos-y-pago.pdf',         nombre:'Urbakasa_DVT_Documentos_y_Pago.pdf', label:'Documentos y Pago' }
+  ];
+  window.UKEmb = { ESTADOS, estadoLabel, estadoColor, estadoSelect, estadoChip, alertasDe, kpis, kpisHTML, filtra, mensajeVence, mensajeDocsPago, esAsesor, MATERIAL, esPropio, esc };
 })();
