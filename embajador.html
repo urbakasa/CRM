@@ -127,6 +127,12 @@
   </div>
 
   <div class="card">
+    <h3>Material para <em>enviar</em></h3>
+    <p style="margin:0 0 8px;font-size:13px;color:var(--ink-soft);">Para mandarlo a quien lo necesite. Para enviarlo junto con su mensaje, abre «ver terreno» en el contacto.</p>
+    <div id="material-body" class="stat-sub">Cargando…</div>
+  </div>
+
+  <div class="card">
     <h3>Mis prospectos</h3>
     <p class="filtro-activo" id="filtro-activo" style="display:none;"></p>
     <div class="sort-controls">
@@ -170,7 +176,7 @@
 const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let userId = null;
 let sesionNombreCompleto = '';
-let miEnlace = '', filtroEmb = '';
+let miEnlace = '', filtroEmb = '', miCorreo = '';
 let sesionNombre = '';   // firma del mensaje sugerido: el nombre de quien tiene la sesión
 let misContactos = [];
 
@@ -183,10 +189,11 @@ async function init(){
   document.getElementById('who-am-i').textContent = perfil.nombre || data.session.user.email;
   sesionNombre = (perfil.nombre || '').trim().split(/\s+/)[0] || '';
   sesionNombreCompleto = (perfil.nombre || '').trim();
+  miCorreo = (perfil.correo_contacto || '').trim();
   miEnlace = perfil.enlace ? 'https://urbakasa.com/registro-terreno/?origen=emb-'+perfil.enlace : '';
   document.getElementById('mi-enlace').textContent = miEnlace || 'Aún no tienes enlace: pídeselo a tu administrador.';
   if(!miEnlace) document.getElementById('mi-enlace-btn').style.display = 'none';
-  await Promise.all([loadContacts(), loadAvisos()]);
+  await Promise.all([loadContacts(), loadAvisos(), pintarMaterial()]);
 }
 
 async function logout(){
@@ -327,6 +334,72 @@ async function descargar(bucket, path, nombre){
   if(error || !data){ alert('No se pudo descargar: '+(error?error.message:'')); return; }
   window.location.href = data.signedUrl;
 }
+// ═════════════ Envío por WhatsApp con los PDFs (3 dic 2026) ═════════════
+// En el celular: menú de compartir del teléfono con los PDFs y el mensaje (se elige WhatsApp y el contacto).
+// En la computadora: se descargan los PDFs y se abre WhatsApp Web con el mensaje; los PDFs se arrastran al chat.
+function materialArchivo(i){ const m = UKEmb.MATERIAL[i]; return { bucket:'material-embajadores', path:m.path, nombre:m.nombre, label:m.label }; }
+function archivosPrimerContacto(c){
+  const a = [{ bucket:'apto-dictamen', path:c.apto_pdf, nombre:c.apto_pdf.split('/').pop(), label:'Terreno apto para Dictamen' }, materialArchivo(0)];
+  if(UKEmb.esAsesor(c)) a.push(materialArchivo(1));
+  return a;
+}
+async function bajarPDF(f){
+  const { data, error } = await client.storage.from(f.bucket).download(f.path);
+  if(error || !data) throw new Error(f.label);
+  return new File([data], f.nombre, { type:'application/pdf' });
+}
+function puedeCompartir(files){ try{ return !!(navigator.canShare && navigator.share && navigator.canShare({ files })); }catch(e){ return false; } }
+function bajarLocal(file){
+  const url = URL.createObjectURL(file), a = document.createElement('a');
+  a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 60000);
+}
+function pintarEnvio(box, clave, archivos, texto, dig, etiqueta){
+  etiqueta = etiqueta || 'enviar por WhatsApp';
+  box.innerHTML = '<p class="stat-sub" style="margin:0 0 6px;">Se adjunta: '+archivos.map(f=>escH(f.label)).join(' · ')+'</p>'+
+    '<button class="action" id="env-'+clave+'" style="width:auto;">preparar envío</button>'+
+    '<p class="stat-sub" id="env-txt-'+clave+'" style="margin:6px 0 0;"></p>';
+  const bt = document.getElementById('env-'+clave), info = document.getElementById('env-txt-'+clave);
+  let files = null;
+  bt.onclick = async ()=>{
+    if(!files){
+      try{ await navigator.clipboard.writeText(texto); }catch(e){}
+      bt.disabled = true; bt.textContent = 'preparando…'; info.textContent = '';
+      try{ files = await Promise.all(archivos.map(bajarPDF)); }
+      catch(e){ bt.disabled = false; bt.textContent = 'preparar envío'; info.innerHTML = '<span style="color:var(--rust)">No se pudo preparar: falta «'+escH(e.message)+'». Avísale a Jorge.</span>'; return; }
+      bt.disabled = false;
+      if(puedeCompartir(files)){
+        bt.textContent = etiqueta;
+        info.textContent = 'Listo. Al presionar se abre el menú de compartir: elige WhatsApp y el contacto. El mensaje también quedó copiado, por si WhatsApp no lo pega.';
+      } else {
+        bt.textContent = etiqueta + ' (WhatsApp Web)';
+        info.textContent = 'Listo. Al presionar se descargan los PDFs y se abre WhatsApp Web con el mensaje: arrastra los PDFs al chat antes de enviar.';
+      }
+      return;
+    }
+    if(puedeCompartir(files)){
+      try{ await navigator.share({ files, text: texto }); }
+      catch(e){ if(e && e.name !== 'AbortError') info.textContent = 'No se pudo abrir el menú de compartir: '+e.message; }
+      return;
+    }
+    files.forEach((f, i)=>setTimeout(()=>bajarLocal(f), i*400));
+    const url = dig && dig.length===10 ? 'https://wa.me/52'+dig+'?text='+encodeURIComponent(texto) : 'https://web.whatsapp.com/';
+    setTimeout(()=>window.open(url, '_blank', 'noopener'), files.length*400);
+    info.textContent = 'Se descargaron '+files.length+' PDF'+(files.length===1?'':'s')+': arrástralos al chat de WhatsApp Web antes de enviar el mensaje.';
+  };
+}
+async function descargarMaterial(i){
+  const f = materialArchivo(i);
+  try{ bajarLocal(await bajarPDF(f)); }catch(e){ alert('Aún no está disponible «'+f.label+'». Avísale a Jorge.'); }
+}
+async function pintarMaterial(){
+  const el = document.getElementById('material-body'); if(!el) return;
+  let hay = [];
+  try{ const { data } = await client.storage.from('material-embajadores').list('', { limit: 50 }); hay = (data||[]).map(x=>x.name); }catch(e){}
+  el.innerHTML = UKEmb.MATERIAL.map((m, i)=>'<p style="margin:3px 0;">'+(hay.includes(m.path)
+    ? '<a href="#" style="color:var(--moss)" onclick="descargarMaterial('+i+');return false;">'+escH(m.label)+'</a>'
+    : escH(m.label)+' <span class="stat-sub" style="display:inline;">(aún no disponible)</span>')+'</p>').join('');
+}
 async function verTerreno(id){
   const c = misContactos.find(x=>x.id===id);
   let box = document.getElementById('terreno-modal');
@@ -356,11 +429,15 @@ async function verTerreno(id){
   if(msj && yo) msj = msj.replace('[nombre]', yo).replace(/te escribe [^,\n]+, del equipo de Urbakasa/, 'te escribe ' + yo + ', del equipo de Urbakasa');
   const fbox = document.getElementById('terreno-ficha');
   if(msj){
-    const t = document.createElement('p'); t.style.cssText = 'margin:0 0 6px;'; t.innerHTML = '<strong>Mensaje sugerido para el primer contacto</strong> (adjunta el análisis Terreno apto y las presentaciones)';
+    const t = document.createElement('p'); t.style.cssText = 'margin:0 0 6px;'; t.innerHTML = '<strong>Mensaje sugerido para el primer contacto</strong>';
     const m = document.createElement('pre'); m.style.cssText = 'white-space:pre-wrap;margin:0 0 8px;font:13px/1.55 inherit;font-family:inherit;border-left:2px solid var(--line);padding-left:10px;'; m.textContent = msj;
     const b = document.createElement('p'); b.style.cssText = 'margin:0 0 16px;';
-    b.innerHTML = '<button id="msj-copiar">copiar mensaje</button>' + (dig.length===10 ? ' <a href="https://wa.me/52'+dig+'?text='+encodeURIComponent(msj)+'" target="_blank" rel="noopener" class="wa-btn">abrir WhatsApp con el mensaje</a>' : '');
+    b.innerHTML = '<button id="msj-copiar">copiar mensaje</button>';
     fbox.appendChild(t); fbox.appendChild(m); fbox.appendChild(b);
+    const env = document.createElement('div'); env.style.cssText = 'margin:-8px 0 16px;';
+    fbox.appendChild(env);
+    if(c.apto_pdf) pintarEnvio(env, 'primer-'+c.id, archivosPrimerContacto(c), msj, dig);
+    else env.innerHTML = '<p class="stat-sub" style="margin:0;color:var(--rust);">El análisis Terreno apto de este terreno aún no está listo para enviar. Cuando Jorge lo genere, aparece aquí con el botón de envío.</p>';
     document.getElementById('msj-copiar').onclick = async ()=>{ const bt = document.getElementById('msj-copiar'); try{ await navigator.clipboard.writeText(msj); bt.textContent = '¡copiado!'; }catch(e){ bt.textContent = 'no se pudo copiar'; } setTimeout(()=>bt.textContent='copiar mensaje', 1600); };
     if(seg){
       const t2 = document.createElement('p'); t2.style.cssText = 'margin:0 0 6px;'; t2.innerHTML = '<strong>Cuando conteste</strong> (para acordar cuándo platicarlo)';
@@ -373,6 +450,16 @@ async function verTerreno(id){
   const pre = document.createElement('pre');
   pre.style.cssText = 'white-space:pre-wrap;margin:0;font:13px/1.55 inherit;font-family:inherit;';
   pre.textContent = ficha;
+  // Cuando acepta el Dictamen: Documentos y Pago (3 dic 2026)
+  const dp = UKEmb.mensajeDocsPago(c, miCorreo);
+  const dt = document.createElement('p'); dt.style.cssText = 'margin:0 0 6px;'; dt.innerHTML = '<strong>Cuando acepte el Dictamen</strong> (documentos y pago)';
+  const dm = document.createElement('pre'); dm.style.cssText = 'white-space:pre-wrap;margin:0 0 8px;font:13px/1.55 inherit;font-family:inherit;border-left:2px solid var(--line);padding-left:10px;'; dm.textContent = dp;
+  const db = document.createElement('p'); db.style.cssText = 'margin:0 0 8px;';
+  db.innerHTML = '<button id="dp-copiar">copiar mensaje</button> <button class="edit-link" style="display:inline;" onclick="descargarMaterial(2)">descargar Documentos y Pago</button>';
+  const denv = document.createElement('div'); denv.style.cssText = 'margin:0 0 16px;';
+  fbox.appendChild(dt); fbox.appendChild(dm); fbox.appendChild(db); fbox.appendChild(denv);
+  document.getElementById('dp-copiar').onclick = async ()=>{ const bt = document.getElementById('dp-copiar'); try{ await navigator.clipboard.writeText(dp); bt.textContent = '¡copiado!'; }catch(e){ bt.textContent = 'no se pudo copiar'; } setTimeout(()=>bt.textContent='copiar mensaje', 1600); };
+  pintarEnvio(denv, 'docs-'+c.id, [materialArchivo(2)], dp, dig, 'enviar documentos y pago');
   fbox.appendChild(pre);
   const pinta = (el, lista, bucket)=>{ document.getElementById(el).innerHTML = lista.length ? lista.map(f=>'<p style="margin:3px 0;"><a href="#" style="color:var(--moss)" data-b="'+bucket+'" data-p="'+escH(f.path)+'" data-n="'+escH(f.nombre)+'" onclick="descargar(this.dataset.b,this.dataset.p,this.dataset.n);return false;">'+escH(f.nombre)+'</a></p>').join('') : 'Ninguno por ahora.'; };
   if(c.terreno_id){ try{ pinta('terreno-archivos', await listarTodo('kmz-terrenos', c.terreno_id), 'kmz-terrenos'); }catch(e){ document.getElementById('terreno-archivos').textContent = 'No se pudieron leer.'; } }

@@ -1087,6 +1087,48 @@ function renderCobros(){
   });
 }
 
+// ═════════════ Material para embajadores y correo para prospectos (3 dic 2026) ═════════════
+async function materialPintar(){
+  const el = document.getElementById('material-lista'); if(!el) return;
+  let hay = {};
+  try{ const { data } = await client.storage.from('material-embajadores').list('', { limit: 50 }); (data||[]).forEach(x=>hay[x.name] = x); }catch(e){}
+  el.innerHTML = UKEmb.MATERIAL.map((m, i)=>{
+    const f = hay[m.path], fecha = f && (f.updated_at || f.created_at) ? new Date(f.updated_at || f.created_at).toLocaleDateString('es-MX',{ day:'numeric', month:'short', year:'numeric' }) : '';
+    return '<p style="margin:4px 0;">'+esc(m.label)+' · '+(f ? '<span style="color:var(--moss)">subido el '+esc(fecha)+'</span>'+
+        ' <button class="edit-link" style="display:inline;padding:0 0 0 8px;" onclick="materialVer('+i+')">ver</button>' : '<span style="color:var(--rust)">falta subirlo</span>')+
+      ' <label class="edit-link" style="display:inline;padding:0 0 0 8px;cursor:pointer;">'+(f ? 'reemplazar' : 'subir')+
+      '<input type="file" accept="application/pdf,.pdf" style="display:none;" onchange="materialSubir('+i+', this)"></label></p>';
+  }).join('');
+}
+async function materialSubir(i, input){
+  const file = input.files && input.files[0], m = UKEmb.MATERIAL[i];
+  if(!file) return;
+  if(!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf'){ alert('Sube un PDF.'); return; }
+  if(file.size > 20*1024*1024){ alert('El archivo pasa de 20 MB.'); return; }
+  const el = document.getElementById('material-lista'); if(el) el.insertAdjacentHTML('afterbegin', '<p style="margin:4px 0;color:var(--brass)">Subiendo '+esc(m.label)+'…</p>');
+  const { error } = await client.storage.from('material-embajadores').upload(m.path, file, { upsert: true, contentType: 'application/pdf', cacheControl: '60' });
+  if(error){ alert('No se pudo subir: '+error.message); }
+  materialPintar();
+}
+async function materialVer(i){
+  const m = UKEmb.MATERIAL[i];
+  const { data, error } = await client.storage.from('material-embajadores').download(m.path);
+  if(error || !data){ alert('No se pudo abrir: '+(error ? error.message : '')); return; }
+  const url = URL.createObjectURL(new Blob([data], { type:'application/pdf' }));
+  window.open(url, '_blank', 'noopener'); setTimeout(()=>URL.revokeObjectURL(url), 120000);
+}
+function embCorreoEditar(id){
+  const p = perfiles.find(x=>x.id===id), el = document.getElementById('emb-correo-'+id); if(!p || !el) return;
+  el.innerHTML = 'Correo para prospectos: <input id="emb-correo-in-'+id+'" type="email" value="'+esc(p.correo_contacto||'')+'" style="width:260px;display:inline-block;padding:3px 6px;font-size:12px;"> '+
+    '<button class="edit-link" style="display:inline;" onclick="embCorreoGuardar(\''+id+'\')">guardar</button> <button class="edit-link" style="display:inline;" onclick="renderEmbajadores()">cancelar</button>';
+}
+async function embCorreoGuardar(id){
+  const v = document.getElementById('emb-correo-in-'+id).value.trim();
+  const { error } = await client.rpc('fijar_correo_embajador', { p_id: id, p_correo: v });
+  if(error){ alert('No se pudo guardar: '+error.message); return; }
+  const p = perfiles.find(x=>x.id===id); if(p) p.correo_contacto = v.toLowerCase() || null;
+  renderEmbajadores();
+}
 function renderEmbajadores(){
   const container = document.getElementById('embajadores-body');
   const porEmbajador = {};
@@ -1130,9 +1172,15 @@ function renderEmbajadores(){
     const lista = prospectos.filter(c=>c.created_by===p.id);
     html += '<div class="emb-bloque"><p style="margin:0 0 8px;"><strong>'+esc(p.nombre||'sin nombre')+'</strong>'+
       (p.enlace ? ' <span class="stat-sub" style="display:inline;">· enlace: urbakasa.com/registro-terreno/?origen=emb-'+esc(p.enlace)+'</span>' : '')+'</p>'+
+      '<p class="stat-sub" style="margin:-4px 0 8px;" id="emb-correo-'+p.id+'">Correo para prospectos: <strong>'+esc(p.correo_contacto||'sin correo')+'</strong>'+
+      '<button class="edit-link" style="display:inline;padding:0 0 0 8px;" onclick="embCorreoEditar(\''+p.id+'\')">editar</button></p>'+
       UKEmb.kpisHTML(UKEmb.kpis(lista))+'</div>';
   });
+  html = '<div class="emb-bloque" id="material-admin" style="margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line);"><p style="margin:0 0 6px;"><strong>Material para embajadores</strong></p>'+
+    '<p class="stat-sub" style="margin:0 0 8px;">Lo envían los embajadores desde su panel junto con su mensaje. Al subir un archivo nuevo, reemplaza al anterior.</p>'+
+    '<div id="material-lista" class="stat-sub">Cargando…</div></div>' + html;
   container.innerHTML = html;
+  materialPintar();
 }
 
 function renderPerfiles(){
@@ -4284,8 +4332,8 @@ function aptoTarjetaHTML(t){
   const listaAvisos = avisos.length ? '<br>Avisos: '+avisos.map(esc).join(' · ') : '';
   const fechas = 'emitido el '+esc(aptoFechaCorta(t.apto_emitido))+' · '+(aptoVencido(t) ? '<span style="color:var(--rust)">venció el '+esc(aptoFechaCorta(t.apto_vence))+'</span>' : 'válido hasta el '+esc(aptoFechaCorta(t.apto_vence)));
   if(est==='revisar') return '<p class="stat-sub" style="margin:4px 0;color:var(--rust);">Terreno apto: revisa estos avisos antes de enviarlo ('+fechas+').'+listaAvisos+'<br>'+
-      b('ver PDF','aptoPDF')+b('ver nota interna','aptoNota')+b('está bien, liberar','aptoLiberar')+b('generar de nuevo','aptoGenerar')+'</p>';
-  return '<p class="stat-sub" style="margin:4px 0;color:var(--moss);">Terreno apto para Dictamen: '+fechas+(t.apto_nombre ? ' · «'+esc(aptoNombreLimpio(t.apto_nombre))+'»'+(/\[mayor\]\s*$/i.test(t.apto_nombre) ? ' (solo la parte mayor del KMZ)' : '') : '')+(t.apto_presenta ? ' · presentado por '+esc(t.apto_presenta) : '')+'.'+
+      b('ver PDF','aptoPDF')+b('ver nota interna','aptoNota')+b('está bien, listo para enviar','aptoLiberar')+b('generar de nuevo','aptoGenerar')+'</p>';
+  return '<p class="stat-sub" style="margin:4px 0;color:var(--moss);">Terreno apto para Dictamen: '+fechas+(t.apto_nombre ? ' · «'+esc(aptoNombreLimpio(t.apto_nombre))+'»'+(/\[mayor\]\s*$/i.test(t.apto_nombre) ? ' (solo la parte mayor del KMZ)' : '') : '')+(t.apto_presenta ? ' · presentado por '+esc(t.apto_presenta) : '')+'.'+(prospectos.some(c=>c.terreno_id===t.id) ? ' Ya está en el panel del embajador para enviarlo.' : '')+
       (avisos.length ? '<span style="color:var(--ink)">'+listaAvisos+'</span>' : '')+'<br>'+
       b('descargar PDF','aptoPDF')+b('copiar mensaje con el análisis','aptoMensaje',' id="tr-aptomsg-'+t.id+'"')+b('ver nota interna','aptoNota')+b(aptoVencido(t) ? 'renovar (nueva fecha)' : 'generar de nuevo','aptoGenerar')+'</p>';
 }
@@ -4395,7 +4443,7 @@ async function aptoBajar(path, nombre, abrir){
 function aptoPDF(id){ const t = terrenos.find(x=>x.id===id); if(t && t.apto_pdf) aptoBajar(t.apto_pdf, t.apto_pdf.split('/').pop(), false); }
 function aptoNota(id){ const t = terrenos.find(x=>x.id===id); if(t && t.apto_nota) aptoBajar(t.apto_nota, t.apto_nota.split('/').pop(), true); }
 async function aptoLiberar(id){
-  if(!confirm('¿Revisaste los avisos y el documento se puede enviar así?')) return;
+  if(!confirm('¿Revisaste los avisos y el documento se puede enviar así? Le aparecerá al embajador asignado para enviarlo.')) return;
   const { error } = await client.rpc('liberar_apto', { p_id: id });
   if(error){ alert('No se pudo liberar: '+error.message); return; }
   const t = terrenos.find(x=>x.id===id); if(t) t.apto_estado = 'emitido';
