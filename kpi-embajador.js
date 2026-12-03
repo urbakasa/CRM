@@ -121,7 +121,10 @@
   const MATERIAL = [
     { path:'presentacion-propietarios.pdf', nombre:'Urbakasa_DVT_Propietarios.pdf', label:'Presentación para propietarios' },
     { path:'presentacion-asesores.pdf',     nombre:'Urbakasa_DVT_Asesores.pdf',     label:'Presentación para asesores' },
-    { path:'documentos-y-pago.pdf',         nombre:'Urbakasa_DVT_Documentos_y_Pago.pdf', label:'Documentos y Pago' }
+    { path:'documentos-y-pago.pdf',         nombre:'Urbakasa_DVT_Documentos_y_Pago.pdf', label:'Documentos y Pago' },
+    { path:'dvt-muestra.pdf',               nombre:'Urbakasa_DVT_Muestra.pdf',      label:'Dictamen de muestra' }
   ];
-  window.UKEmb = { ESTADOS, estadoLabel, estadoColor, estadoSelect, estadoChip, alertasDe, kpis, kpisHTML, filtra, mensajeVence, mensajeDocsPago, esAsesor, MATERIAL, esPropio, esc };
+  // Si pide ver un Dictamen real (3 dic 2026)
+  const MENSAJE_MUESTRA = 'Te comparto un Dictamen de Viabilidad Territorial de muestra para que conozcas su alcance.\n\nCualquier pregunta, estoy a la orden.';
+  window.UKEmb = { ESTADOS, estadoLabel, estadoColor, estadoSelect, estadoChip, alertasDe, kpis, kpisHTML, filtra, mensajeVence, mensajeDocsPago, esAsesor, MATERIAL, MENSAJE_MUESTRA, esPropio, esc };
 })();

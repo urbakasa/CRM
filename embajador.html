@@ -450,6 +450,13 @@ async function verTerreno(id){
   const pre = document.createElement('pre');
   pre.style.cssText = 'white-space:pre-wrap;margin:0;font:13px/1.55 inherit;font-family:inherit;';
   pre.textContent = ficha;
+  // Si pide ver un Dictamen real: Dictamen de muestra (3 dic 2026)
+  const mu = UKEmb.MENSAJE_MUESTRA;
+  const mt = document.createElement('p'); mt.style.cssText = 'margin:0 0 6px;'; mt.innerHTML = '<strong>Si pide ver un Dictamen real</strong>';
+  const mm = document.createElement('pre'); mm.style.cssText = 'white-space:pre-wrap;margin:0 0 8px;font:13px/1.55 inherit;font-family:inherit;border-left:2px solid var(--line);padding-left:10px;'; mm.textContent = mu;
+  const menv = document.createElement('div'); menv.style.cssText = 'margin:0 0 16px;';
+  fbox.appendChild(mt); fbox.appendChild(mm); fbox.appendChild(menv);
+  pintarEnvio(menv, 'muestra-'+c.id, [materialArchivo(3)], mu, dig, 'enviar Dictamen de muestra');
   // Cuando acepta el Dictamen: Documentos y Pago (3 dic 2026)
   const dp = UKEmb.mensajeDocsPago(c, miCorreo);
   const dt = document.createElement('p'); dt.style.cssText = 'margin:0 0 6px;'; dt.innerHTML = '<strong>Cuando acepte el Dictamen</strong> (documentos y pago)';
