@@ -2894,7 +2894,7 @@ function vocRangoKm(d){
   return 'más de 30 km';
 }
 function vocRangoAlt(m){ const b = Math.max(0, Math.floor(m/500)*500); return 'Altitud '+b.toLocaleString('es-MX')+' a '+(b+500).toLocaleString('es-MX')+' m'; }
-function vocKm(d){ return d < 10 ? Math.round(d*10)/10 : Math.round(d); }
+function vocKm(d){ return Math.round(d*100)/100; }  // km con 2 decimales (3 dic 2026: el inventario recibe la distancia exacta)
 
 async function calcularVocacion(t, polis){
   const meta = await geoMeta();
@@ -4167,6 +4167,144 @@ async function embQuitar(prospectoId){
 }
 
 // ───────── Descargar todo de un terreno: datos, seguimiento, conversación y archivos ─────────
+// ═════════════ Entrega al Inventario Urbakasa: registro.json (formato urbakasa-registro v1, 3 dic 2026) ═════════════
+// Especificación: «Entrega del CRM al Inventario · formato del registro». Municipio y estado salen del KMZ
+// (límites municipales INEGI, capa geodatos/mun); lo que escribió el contacto va en ubicacion.declarada.
+const INV_ROL = { propietario:'propietario', corredor:'corredor', asesor:'corredor', apoderado:'apoderado' };
+const INV_VOC = { agricola:'agricola', habitacional:'habitacional', industrial:'industrial', turistico:'turistico', otro:'mixto', mixto:'mixto' };
+const INV_DISP = { venta:['venta'], renta:['renta'], ambas:['venta','renta'], aportacion:['aportacion'], abierto:['abierto'] };
+const INV_VOC_CLAVE = { mancha_urbana:'mancha_urbana', escuela:'escuela', salud:'hospital', comercio:'centro_comercial', parque_industrial:'parque_industrial',
+  agua:'rio_cuerpo_agua', agroindustria:'empacadora_acopio', altitud:'altitud_media', clima:'clima', costa:'costa', lago_presa:'lago_presa', pueblo_magico:'pueblo_magico' };
+const invNorm = x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const invVersion = s=>{ const m = String(s||'').match(/\d{4}(?:-\d{2})?/g); return m ? m[m.length-1] : ''; };
+function invFechaISO(iso){
+  // hora del centro de México (UTC-6, sin horario de verano desde 2022)
+  const d = new Date(new Date(iso).getTime() - 6*3600000);
+  return isNaN(d) ? '' : d.toISOString().slice(0,19)+'-06:00';
+}
+function invWhatsApp(w){
+  const d = String(w||'').replace(/\D/g,'');
+  if(!d) return '';
+  if(d.length===10) return '+52'+d;
+  if(d.length===12 && d.startsWith('52')) return '+'+d;
+  if(d.length===13 && d.startsWith('521')) return '+52'+d.slice(3);
+  return '+'+d;
+}
+function invCentro(polis){
+  // centroide por área (fórmula del polígono) de todas las partes
+  let A = 0, cx = 0, cy = 0;
+  polis.forEach(r=>{ for(let i=0, j=r.length-1; i<r.length; j=i++){ const f = r[j][0]*r[i][1] - r[i][0]*r[j][1]; A += f; cx += (r[j][0]+r[i][0])*f; cy += (r[j][1]+r[i][1])*f; } });
+  if(Math.abs(A) < 1e-14){ const t = polis.flat(); return { lat: +(t.reduce((a,p)=>a+p[1],0)/t.length).toFixed(6), lng: +(t.reduce((a,p)=>a+p[0],0)/t.length).toFixed(6) }; }
+  return { lat: +(cy/(3*A)).toFixed(6), lng: +(cx/(3*A)).toFixed(6) };
+}
+// Municipio que contiene la mayor parte del contorno (muestreo de puntos dentro de cada parte)
+async function invMunicipioKMZ(polis){
+  const votos = {};
+  const tiles = {};
+  const tileDe = async (x, y)=>{ const k = x+'_'+y; if(!(k in tiles)){ const tl = await geoTile('mun', x, y); tiles[k] = tl ? tl.f.map(f=>({ c:f.c, n:f.n, e:f.e, r:f.g.map(a=>{ const o=[]; for(let i=0;i<a.length;i+=2) o.push([a[i]/GEO_Q, a[i+1]/GEO_Q]); return o; }) })) : []; } return tiles[k]; };
+  for(const r of polis){
+    const xs = r.map(p=>p[0]), ys = r.map(p=>p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const N = 20, pts = [];
+    for(let i=0;i<N;i++) for(let j=0;j<N;j++){ const p = [x0+(x1-x0)*(i+0.5)/N, y0+(y1-y0)*(j+0.5)/N]; if(dentroDe(p, [r])) pts.push(p); }
+    if(!pts.length) pts.push(invCentro([r]) && [invCentro([r]).lng, invCentro([r]).lat]);
+    for(const p of pts){
+      const fs = await tileDe(Math.floor(p[0]), Math.floor(p[1]));
+      const m = fs.find(f=>dentroDe(p, f.r));
+      if(m){ const k = m.c; votos[k] = votos[k] || { cvegeo:m.c, municipio:m.n, estado:m.e, n:0 }; votos[k].n++; }
+    }
+  }
+  const lista = Object.values(votos).sort((a,b)=>b.n-a.n);
+  return lista.length ? lista[0] : null;
+}
+let invCatalogo = null;
+async function invMunicipioDeclarado(mun, est){
+  // Sin KMZ: lo declarado, corregido contra el catálogo INEGI (cvegeo vacío, según la especificación)
+  if(!mun) return { municipio:'', estado: est||'' };
+  try{
+    if(!invCatalogo){ const meta = await geoMeta(), c = geoCapa(meta,'mun'); invCatalogo = c && c.catalogo ? (await (await fetch(GEO_BASE+c.catalogo)).json()).m : []; }
+  }catch(e){ invCatalogo = []; }
+  const ne = invNorm(est).replace(/^estado de mexico$/,'mexico').replace(/^cdmx$/,'ciudad de mexico');
+  const del = invCatalogo.filter(m=>!ne || invNorm(m.e)===ne || invNorm(m.e).includes(ne) || ne.includes(invNorm(m.e)));
+  const nm = invNorm(mun);
+  const lev = (a,b)=>{ const d = Array.from({length:a.length+1},(_,i)=>[i]); for(let j=1;j<=b.length;j++) d[0][j]=j; for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return d[a.length][b.length]; };
+  let m = del.find(x=>invNorm(x.n)===nm);
+  if(!m && nm.length >= 4){ const c = del.filter(x=>invNorm(x.n).startsWith(nm+' ') || invNorm(x.n).includes(' '+nm+' ') || invNorm(x.n).endsWith(' '+nm)); if(c.length===1) m = c[0]; }
+  if(!m){ const c = del.map(x=>[x, lev(nm, invNorm(x.n))]).sort((a,b)=>a[1]-b[1])[0]; if(c && c[1] <= Math.max(2, Math.round(nm.length*0.3))) m = c[0]; }
+  return m ? { municipio:m.n, estado:m.e } : { municipio:mun, estado:est||'' };
+}
+async function registroInventario(t){
+  const arch = trArchivoTipo(t);
+  let polis = null;
+  if(arch==='kmz'){ try{ polis = await contornoTerreno(t); }catch(e){ polis = null; } }
+  const m2 = t.sup_unidad==='m2';
+  const sup = t.superficie_ha!==null && t.superficie_ha!==undefined && t.superficie_ha!=='' ? Number(t.superficie_ha) : null;
+  // Ubicación
+  let ub;
+  if(polis){
+    const mk = await invMunicipioKMZ(polis);
+    ub = mk ? { municipio:mk.municipio, estado:mk.estado, cvegeo:mk.cvegeo } : Object.assign({ cvegeo:'' }, await invMunicipioDeclarado(t.municipio, t.estado));
+  } else ub = Object.assign({ cvegeo:'' }, await invMunicipioDeclarado(t.municipio, t.estado));
+  const dv = t.datos_vocacion && Array.isArray(t.datos_vocacion.datos) ? t.datos_vocacion : null;
+  const centro = polis ? invCentro(polis) : (dv && Array.isArray(dv.centro) ? { lat: dv.centro[1], lng: dv.centro[0] } : null);
+  // Distancias de ubicación (exactas, con fuente)
+  const F = t.ubicacion_fuentes || {};
+  const distancias = [];
+  const dist = (clave, etiqueta, km, nombre, fk, valor)=>{
+    const f = F[fk] || {};
+    const d = { clave, etiqueta, km };
+    if(valor!==undefined) d.valor = valor;
+    Object.assign(d, { nombre: nombre||'', fuente: f.fuente||'', version_fuente: invVersion(f.edicion), calculado: f.fecha || (t.ubicacion_calculada_at||'').slice(0,10) });
+    distancias.push(d);
+  };
+  const hay = v=>v!==null && v!==undefined && v!=='';
+  if(hay(t.dist_carretera_km)) dist('carretera_federal','Autopista o carretera federal más cercana', Number(t.dist_carretera_km), t.carretera_nombre, 'carretera');
+  if(t.colinda_camino===true || t.colinda_camino===false) dist('camino_colindante','Colinda con un camino registrado (a menos de 50 m)', null, '', 'camino', t.colinda_camino ? 'si' : 'no');
+  if(hay(t.dist_ferrocarril_km)) dist('via_ferrea','Vía férrea más cercana', Number(t.dist_ferrocarril_km), '', 'ferrocarril');
+  if(hay(t.dist_aeropuerto_km)) dist('aeropuerto','Aeropuerto más cercano', Number(t.dist_aeropuerto_km), t.aeropuerto_nombre, 'aeropuerto');
+  if(hay(t.dist_cabecera_km)) dist('cabecera_municipal','Cabecera municipal más cercana', Number(t.dist_cabecera_km), t.cabecera_nombre, 'cabecera');
+  if(hay(t.dist_ciudad_km)) dist('ciudad_100mil','Ciudad de más de 100 mil habitantes más cercana', Number(t.dist_ciudad_km), t.ciudad_nombre, 'ciudad');
+  // Datos por vocación (solo los calculados)
+  const por_vocacion = [];
+  if(dv) dv.datos.forEach(d=>{
+    if(!hay(d.valor)) return;
+    const [fu, ed] = String(d.fuente||'').split(' · ');
+    const e = { clave: INV_VOC_CLAVE[d.clave] || d.clave, etiqueta: d.clave==='mancha_urbana' ? 'Borde de la localidad urbana más cercana' : (d.dato || '') };
+    if(d.clave==='altitud' || d.clave==='clima'){ e.km = null; e.valor = d.clave==='altitud' ? Number(d.valor) : String(d.valor) + (d.clave_clima ? ' ['+d.clave_clima+']' : ''); }
+    else e.km = Number(d.valor);
+    Object.assign(e, { nombre: d.nombre || (d.clave==='lago_presa' && d.sub ? d.sub : ''), fuente: fu||'', version_fuente: invVersion(ed || fu), calculado: d.fecha || (dv.calculado_el||'').slice(0,10) });
+    if(d.clave==='altitud' && isFinite(d.min)) Object.assign(e, { min: Number(d.min), max: Number(d.max) });
+    por_vocacion.push(e);
+  });
+  const dest = dv && dv.destacados ? (dv.destacados[t.tipo] || Object.values(dv.destacados)[0] || '') : '';
+  const precioOk = t.precio_ha && t.precio_definido!==false;
+  return {
+    formato: 'urbakasa-registro', version: 1,
+    folio: t.folio || '',
+    registrado: invFechaISO(t.created_at),
+    origen: t.origen || 'web',
+    etapa: t.etapa || '',
+    contacto: { nombre: t.nombre || '', rol: INV_ROL[t.rol] || '', inmobiliaria: t.inmobiliaria || '', whatsapp: invWhatsApp(t.whatsapp), correo: t.correo || '' },
+    terreno: {
+      vocacion: INV_VOC[t.tipo] || '',
+      tipo: (m2 || (sup!==null && sup < 1)) ? 'urbano' : (sup!==null ? 'macrolote' : ''),
+      superficie_ha: sup,
+      agua: t.agua ? trAguaTxt(t) : '',
+      acceso: trLabel('acceso', t.acceso) || '',
+      energia: trLabel('energia', t.energia) || '',
+      uso_suelo_declarado: trLabel('uso_suelo', t.uso_suelo) || '',
+      situacion_legal: t.regimen==='no_se' ? 'No sabe' : (trLabel('regimen', t.regimen) || ''),
+      disponible_para: INV_DISP[t.disponibilidad] || []
+    },
+    ubicacion: { declarada: [t.municipio, t.estado].filter(Boolean).join(', '), municipio: ub.municipio || '', estado: ub.estado || '', cvegeo: ub.cvegeo || '', centro },
+    precio: { por_ha: precioOk ? Number(t.precio_ha) : null, total: precioOk && sup!==null ? Math.round(Number(t.precio_ha)*sup*100)/100 : null },
+    autorizacion: t.autoriza_presentacion ? 'clientes_y_seleccion' : 'pendiente',
+    condiciones_urbakasa: trCondiciones(t) || '',
+    kmz: { recibido: !!polis, archivo: polis ? 'poligono.'+extDe(t.kmz_path) : '', superficie_ha: polis ? Math.round(polis.reduce((a,r)=>a+aptoAreaHa(r),0)*100)/100 : null },
+    distancias, por_vocacion,
+    dato_destacado: dest,
+    notas: t.notas || ''
+  };
+}
 function informacionCompleta(t){
   const L = [];
   L.push(fichaTerreno(t).replace(/\*/g,''));
@@ -4197,47 +4335,48 @@ function informacionCompleta(t){
   return L.join('\n');
 }
 async function descargarTodo(id){
+  // Un ZIP por terreno para el Inventario Urbakasa: Registro_<folio>.zip (3 dic 2026)
   const t = terrenos.find(x=>x.id===id);
   const btn = document.getElementById('tr-todo-'+id), antes = btn ? btn.textContent : '';
-  const base = (t.folio || t.id);
-  let texto = '\uFEFF' + informacionCompleta(t);
-  const inventario = '\uFEFF' + vocTextoInventario(t);
-  const seguimiento = embAsignaciones(t).map(c=>'SEGUIMIENTO CON '+nombrePerfil(c.created_by).toUpperCase()+' · estado: '+(c.estado||'contacto')+'\n'+
-    segNotas(c).map(n=>'['+(n.fecha||'')+'] '+(n.autor_nombre||'')+(n.editado_admin ? ' (editada por administración el '+(n.editado_admin_at||'')+')' : (n.editado_at ? ' (editada el '+n.editado_at+')' : ''))+': '+(n.texto||'')).join('\n')).join('\n\n');
-  // archivos: el principal y los adjuntos (sin repetir)
-  const lista = [];
-  const vistos = new Set();
-  (Array.isArray(t.archivos) ? t.archivos : []).forEach(a=>{ if(!vistos.has(a.path)){ vistos.add(a.path); lista.push({ path:a.path, nombre:a.nombre }); } });
-  if(t.kmz_path && !vistos.has(t.kmz_path)) lista.push({ path:t.kmz_path, nombre: base+(trArchivoTipo(t)==='cuadro'?'_cuadro':'')+'.'+extDe(t.kmz_path) });
+  const folio = (t.folio || t.id);
+  const SIN = /\.(opus|ogg|oga|mp3|m4a|aac|wav|amr|vcf)$/i;
   try{
     if(btn){ btn.textContent = 'preparando…'; btn.disabled = true; }
     await cargarScript(LIBS.jszip);
     const zip = new JSZip();
-    zip.file(base+'_inventario.txt', inventario);
-    zip.file(base+'_informacion_completa.txt', texto);
-    if(seguimiento) zip.file(base+'_seguimiento_embajador.txt', '\uFEFF'+seguimiento);
-    const fallas = [];
-    if(t.apto_pdf && (t.apto_estado==='emitido' || t.apto_estado==='revisar')){
-      const r = await client.storage.from('apto-dictamen').download(t.apto_pdf);
-      if(r.data) zip.file(t.apto_pdf.split('/').pop(), r.data); else fallas.push('Terreno apto para Dictamen (PDF)');
+    const reg = await registroInventario(t);
+    zip.file('registro.json', JSON.stringify(reg, null, 2));
+    zip.file('informacion_completa.txt', '﻿' + informacionCompleta(t));
+    // archivos del contacto: el polígono (poligono.kml / .kmz), el cuadro de construcción, fotos y documentos
+    const lista = [], vistos = new Set(), nombres = new Set();
+    const unico = n=>{ let x = n, i = 2; while(nombres.has(x.toLowerCase())){ x = n.replace(/(\.[^.]*)?$/, '_'+(i++)+'$1'); } nombres.add(x.toLowerCase()); return x; };
+    nombres.add('registro.json'); nombres.add('informacion_completa.txt');
+    if(t.kmz_path){
+      vistos.add(t.kmz_path);
+      lista.push({ path:t.kmz_path, nombre: unico(trArchivoTipo(t)==='kmz' ? 'poligono.'+extDe(t.kmz_path) : 'cuadro_de_construccion.'+extDe(t.kmz_path)) });
     }
+    (Array.isArray(t.archivos) ? t.archivos : []).forEach(a=>{
+      if(!a || !a.path || vistos.has(a.path)) return;
+      const n = a.nombre || a.path.split('/').pop();
+      if(SIN.test(n) || /^\./.test(n) || /__MACOSX/.test(a.path)) return;
+      vistos.add(a.path); lista.push({ path:a.path, nombre: unico(nombreSeguro(n)) });
+    });
+    const fallas = [];
     for(const a of lista){
       const { data, error } = await client.storage.from('kmz-terrenos').createSignedUrl(a.path, 300);
       if(error || !data){ fallas.push(a.nombre); continue; }
       const r = await fetch(data.signedUrl);
       if(!r.ok){ fallas.push(a.nombre); continue; }
-      zip.file('archivos/' + nombreSeguro(a.nombre), await r.blob());
+      zip.file(a.nombre, await r.blob());
     }
-    if(fallas.length) zip.file('NO_SE_PUDIERON_DESCARGAR.txt', fallas.join('\n'));
+    if(fallas.length) alert('No se pudieron incluir en el ZIP:\n'+fallas.join('\n'));
     const blob = await zip.generateAsync({ type:'blob' });
     const url = URL.createObjectURL(blob);
-    const el = document.createElement('a'); el.href = url; el.download = base + '.zip';
+    const el = document.createElement('a'); el.href = url; el.download = 'Registro_' + folio + '.zip';
     document.body.appendChild(el); el.click(); el.remove();
-    setTimeout(()=>URL.revokeObjectURL(url), 2000);
+    setTimeout(()=>URL.revokeObjectURL(url), 60000);
   }catch(e){
-    alert('No se pudo armar el ZIP ('+e.message+'). Se descargará solo la información en texto.');
-    texto += '\n\n' + inventario.replace('\uFEFF','') + (seguimiento ? '\n\n'+seguimiento : '');
-    descargarArchivo(base+'_informacion.txt', texto, 'text/plain;charset=utf-8');
+    alert('No se pudo preparar el ZIP: '+e.message);
   }finally{
     if(btn){ btn.textContent = antes; btn.disabled = false; }
   }
