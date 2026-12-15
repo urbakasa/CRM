@@ -187,6 +187,31 @@
   .seg-imp{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:6px 0;color:var(--ink);}
   .seg-imp input{width:auto;}
   .emb-c{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 7%,transparent);border-radius:3px;padding:8px 12px;margin:8px 0;}
+
+  /* ── Armonía de la tarjeta del terreno (14 dic 2026) ── */
+  #terrenos-body .aviso-item{font-size:13.5px;line-height:1.5;}
+  #terrenos-body .stat-sub{font-size:13px;}
+  #terrenos-body .edit-link{font-size:12.5px;}
+  #terrenos-body .tr-chip{font-size:10.5px;padding:3px 8px;}
+  #terrenos-body .tr-folio{font-size:15px;}
+  #terrenos-body .trc-nombre{font-size:15px;}
+  #terrenos-body .trc-nombre a{font-size:13.5px;}
+  #terrenos-body .trc-grp select{font-size:12.5px;padding:4px 26px 4px 8px;height:30px;min-width:0;width:auto;}
+  #terrenos-body .trc-grp .edit-link,#terrenos-body .trc-grp .del{font-size:12.5px;}
+  #terrenos-body .trc-grp-t{font-size:10.5px;}
+  .trc-h2{margin:14px 0 6px!important;padding-top:10px;border-top:1px solid var(--line);}
+  .seg-box{border:1px solid color-mix(in srgb,var(--c) 55%,var(--line));border-left:4px solid var(--c);border-radius:5px;background:color-mix(in srgb,var(--c) 7%,transparent);padding:10px 12px;margin:0 0 4px;}
+  .seg-box-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px;font-size:13.5px;font-weight:600;color:var(--ink);}
+  .seg-alertas{font-size:12.5px;color:#F0A08C;margin:0 0 4px;}
+  .seg-ult{background:rgba(16,16,18,.35);border-radius:4px;padding:8px 10px;margin:6px 0 0;font-size:13px;line-height:1.5;}
+  .seg-ult.vacia{color:var(--ink-soft);font-style:italic;}
+  .seg-ult-txt{white-space:pre-wrap;margin-top:2px;}
+  .seg-ult-txt.corto{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  .seg-acc{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0;}
+  .seg-lnk{background:none;border:0;padding:0;color:var(--brass);font-size:12.5px;text-decoration:underline;cursor:pointer;}
+  .seg-btn{background:var(--brass);color:#101012;border:0;border-radius:3px;padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer;}
+  .seg-lista{border-top:1px dashed var(--line);margin-top:8px;padding-top:4px;max-height:360px;overflow:auto;}
+  .seg-nueva textarea{font-size:13px;}
 </style>
 </head>
 <body>
@@ -1738,7 +1763,7 @@ function renderTerrenos(){
       '<div class="trc-head"><p style="margin:0 0 2px;">'+linea1+'</p><p style="margin:0;">'+linea2+'</p></div>'+
       '<div class="trc-cols">'+
         '<div class="trc-col"><p class="trc-h">Contacto y terreno</p>'+
-          '<p style="margin:0 0 2px;"><strong>'+esc(t.nombre)+'</strong> — '+esc(trLabel('rol',t.rol))+(waLink?' · '+waLink:'')+'</p>'+lineaGrupo+
+          '<p class="trc-nombre" style="margin:0 0 2px;"><strong>'+esc(t.nombre)+'</strong> — '+esc(trLabel('rol',t.rol))+(waLink?' · '+waLink:'')+'</p>'+lineaGrupo+
           '<p class="stat-sub" style="margin:2px 0;color:var(--ink);">'+esc(trOfertaTipo(t))+'</p>'+
           '<p class="stat-sub" style="margin:2px 0;">'+base+'</p>'+
           (trSupDudosa(t) ? '<p class="stat-sub" style="margin:2px 0;color:var(--rust);">Revisar: '+esc(trSupDudosa(t))+' Corrígelo en «editar datos» (unidad ha | m²).</p>' : '')+
@@ -1750,7 +1775,9 @@ function renderTerrenos(){
           '<div id="tr-notas-'+t.id+'"><p class="stat-sub" style="margin:6px 0 0;">'+(t.notas ? 'Notas internas: '+esc(t.notas) : '<em>Sin notas internas</em>')+'</p></div>'+
         '</div>'+
         '<div class="trc-col"><p class="trc-h">Avance</p>'+
-          (embEstadoHTML(t) || '<p class="stat-sub" style="margin:0 0 4px;"><em>Sin embajador asignado.</em></p>')+aptoTarjetaHTML(t)+vocTarjetaHTML(t)+ubTarjetaHTML(t)+
+          (embEstadoHTML(t) || '<p class="stat-sub" style="margin:0 0 8px;"><em>Sin embajador asignado.</em></p>')+
+          (aptoTarjetaHTML(t) ? '<p class="trc-h trc-h2">Terreno apto para Dictamen</p>'+aptoTarjetaHTML(t) : '')+
+          '<p class="trc-h trc-h2">Datos calculados</p>'+vocTarjetaHTML(t)+ubTarjetaHTML(t)+
           '<details class="conv"><summary>requerimientos que cumple ('+rc.length+')</summary>'+cruceHTML(rc,'requerimientos')+'</details>'+
           pqResumenRegistro('terreno', t.id)+
         '</div>'+
@@ -4204,11 +4231,11 @@ function embAsignaciones(t){ return prospectos.filter(c=>c.terreno_id===t.id); }
 function embEstadoHTML(t){
   const as = embAsignaciones(t); if(!as.length) return '';
   return as.map(c=>{
-    const notas = segNotas(c), ult = notas[notas.length-1];
-    return '<p class="stat-sub" style="margin:4px 0 0;color:var(--moss);">Asignado a '+esc(nombrePerfil(c.created_by))+' · '+UKEmb.estadoChip(c.estado)+
-      UKEmb.alertasDe(c).map(a=>' <span style="color:var(--rust)">· '+esc(a.txt)+'</span>').join('')+
-      (c.estado==='venta' && c.monto ? ' · '+fmt(c.monto) : '')+'</p>'+
-      segDatosHTML(c) + segPinsHTML(c) + segPanelHTML(c, 'tr');
+    const al = UKEmb.alertasDe(c);
+    return '<div class="seg-box" style="--c:'+UKEmb.estadoColor(c.estado)+'"><p class="seg-box-h"><span>Seguimiento de '+esc(nombrePerfil(c.created_by))+'</span>'+UKEmb.estadoChip(c.estado)+'</p>'+
+      (al.length ? '<p class="seg-alertas">'+al.map(a=>'⚠ '+esc(a.txt)).join(' · ')+'</p>' : '')+
+      (c.estado==='venta' && c.monto ? '<p class="seg-datos">Monto: <strong>'+fmt(c.monto)+'</strong></p>' : '')+
+      segDatosHTML(c) + segPinsHTML(c) + segPanelHTML(c, 'tr') + '</div>';
   }).join('');
 }
 // ───────── Seguimiento (notas con fecha, autor y marca de edición) ─────────
@@ -4234,15 +4261,29 @@ function segDatosHTML(c){
 function segPinsHTML(c){
   return UKEmb.notasImportantes(c).map(n=>'<div class="seg-pin">📌 <span class="seg-meta">'+esc(segFecha(n.fecha))+' · '+esc(n.autor_nombre || nombrePerfil(n.autor) || '')+'</span><div>'+esc(n.texto||'')+'</div></div>').join('');
 }
+const segMas = new Set(), segNueva = new Set();
+function segRefrescar(){ renderTerrenos(); renderEmbajadores(); }
+function segMasToggle(k){ if(segMas.has(k)) segMas.delete(k); else segMas.add(k); segRefrescar(); }
+function segListaToggle(k){ if(segAbiertos.has(k)) segAbiertos.delete(k); else segAbiertos.add(k); segRefrescar(); }
+function segNuevaToggle(k){ if(segNueva.has(k)) segNueva.delete(k); else segNueva.add(k); segRefrescar(); }
 function segPanelHTML(c, pref){
-  const notas = segNotas(c), ult = notas[notas.length-1], prev = ult ? String(ult.texto||'').replace(/\s+/g,' ') : '';
-  return '<details class="conv seg-plegado" id="segdet-'+pref+'-'+c.id+'"'+(segAbiertos.has(pref+c.id)?' open':'')+' ontoggle="segToggle(this,\''+pref+c.id+'\')"><summary>📝 '+notas.length+' nota'+(notas.length===1?'':'s')+' de seguimiento'+
-    (ult ? ' · última '+esc(segFecha(ult.fecha))+': «'+esc(prev.slice(0,80))+(prev.length>80?'…':'')+'»' : '')+'</summary>'+
-    '<div style="padding:6px 0 2px;">'+(notas.length ? notas.slice().reverse().map(n=>segNotaHTML(c,n,pref)).join('') : '<p class="stat-sub">Sin notas todavía.</p>')+
-    '<div class="seg-nueva"><p class="stat-sub" style="margin:8px 0 4px;"><strong>Nota para '+esc(nombrePerfil(c.created_by))+'</strong>: la verá en su panel, firmada «Administración». Para algo solo tuyo usa «notas internas».</p>'+
-    '<textarea id="seg-nueva-'+pref+'-'+c.id+'" placeholder="Nota de seguimiento (se guarda con la fecha de hoy)" style="min-height:54px;"></textarea>'+
-    '<label class="seg-imp"><input type="checkbox" id="seg-imp-'+pref+'-'+c.id+'"> 📌 Importante: dejarla fija arriba de la tarjeta (en tu panel y en el del embajador)</label>'+
-    '<button class="edit-link tr-copiar" onclick="segAgregar(\''+c.id+'\',\''+pref+'\')">agregar nota para el embajador</button></div></div></details>';
+  const notas = segNotas(c), ult = notas[notas.length-1], k = pref+c.id;
+  const largo = ult && (String(ult.texto||'').length > 240 || String(ult.texto||'').split('\n').length > 3);
+  const btn = (txt, fn)=>'<button class="seg-lnk" onclick="'+fn+'(\''+k+'\')">'+txt+'</button>';
+  return (ult
+      ? '<div class="seg-ult" id="seg-'+pref+'-'+esc(ult.id||'')+'"><div class="seg-meta">📝 Última nota · '+esc(segFecha(ult.fecha))+' · '+esc(ult.autor_nombre || nombrePerfil(ult.autor) || '')+'</div>'+
+        '<div class="seg-ult-txt'+(largo && !segMas.has(k) ? ' corto' : '')+'">'+esc(ult.texto||'')+'</div></div>'
+      : '<p class="seg-ult vacia">📝 Sin notas todavía.</p>')+
+    '<div class="seg-acc">'+
+      (largo ? btn(segMas.has(k) ? 'ver menos' : 'ver más', 'segMasToggle') : '')+
+      (notas.length ? btn(segAbiertos.has(k) ? 'ocultar notas' : 'ver todas las notas ('+notas.length+')', 'segListaToggle') : '')+
+      btn('+ nota para '+esc(String(nombrePerfil(c.created_by)||'el embajador').split(' ')[0]), 'segNuevaToggle')+
+    '</div>'+
+    (segAbiertos.has(k) ? '<div class="seg-lista">'+notas.slice().reverse().map(n=>segNotaHTML(c,n,pref)).join('')+'</div>' : '')+
+    (segNueva.has(k) ? '<div class="seg-nueva"><p class="stat-sub" style="margin:6px 0 4px;">La verá '+esc(nombrePerfil(c.created_by))+' en su panel, firmada «Administración». Para algo solo tuyo usa «notas internas».</p>'+
+      '<textarea id="seg-nueva-'+pref+'-'+c.id+'" placeholder="Nota de seguimiento (se guarda con la fecha de hoy)" style="min-height:54px;"></textarea>'+
+      '<label class="seg-imp"><input type="checkbox" id="seg-imp-'+pref+'-'+c.id+'"> 📌 Importante: dejarla fija arriba (en tu panel y en el del embajador)</label>'+
+      '<button class="seg-btn" onclick="segAgregar(\''+c.id+'\',\''+pref+'\')">Guardar nota</button> <button class="seg-lnk" onclick="segNuevaToggle(\''+k+'\')">cancelar</button></div>' : '');
 }
 const segAbiertos = new Set();
 function segToggle(el, k){ if(el.open) segAbiertos.add(k); else segAbiertos.delete(k); }
@@ -4271,7 +4312,7 @@ async function segAgregar(pid, pref){
   const log = segNotas(c).concat([nota]);
   const { error } = await client.from('prospectos').update({ comentarios_log: log }).eq('id', pid);
   if(error){ alert('No se pudo agregar la nota: '+error.message); return; }
-  segAbiertos.add(pref+pid); await loadAll(); renderAll();
+  segNueva.delete(pref+pid); await loadAll(); renderAll();
 }
 async function segPin(pid, nid, pref){
   const c = prospectos.find(x=>x.id===pid); if(!c) return;
