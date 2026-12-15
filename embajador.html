@@ -122,6 +122,28 @@
   .pc-notas{border-top:1px dashed var(--line);padding-top:6px;}
   .pc-nueva textarea{min-height:64px;font-size:13px;}
   .pc-nueva .fila{display:flex;gap:8px;margin-top:6px;}
+
+  /* ── Secciones por urgencia, filtros y notas plegadas (14 dic 2026, 2.ª versión) ── */
+  .pc-filtros input,.pc-filtros select{font-size:12.5px;padding:6px 8px;}
+  .pc-sec{margin:0 0 16px;}
+  .pc-sec-h{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;border-bottom:2px solid var(--sc);color:var(--ink);
+    font:600 13px/1.4 'Inter',sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:6px 2px;margin:0 0 10px;cursor:pointer;text-align:left;}
+  .pc-sec-n{background:var(--sc);color:#101012;border-radius:10px;padding:1px 9px;font-size:12px;letter-spacing:0;}
+  .pcard.nuevo{--c:#E0913F;background:color-mix(in srgb,#E0913F 16%,var(--paper-card));border-color:#E0913F;}
+  .pc-alerta.nuevo{background:#B8691E;}
+  .pc-meta strong{color:var(--ink);font-weight:600;}
+  .pc-cierre-pronto strong{color:var(--brass);}
+  .pc-cierre-vencido strong{color:#F07A62;}
+  .pc-pin{border-left:3px solid var(--brass);background:rgba(201,168,76,.10);border-radius:3px;padding:6px 10px;font-size:13px;line-height:1.45;}
+  .pc-pin .seg-meta{display:inline;}
+  .pc-notas-res{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;background:rgba(16,16,18,.32);border:0;border-radius:4px;
+    padding:7px 10px;color:var(--ink-soft);font:12.5px/1.4 'Inter',sans-serif;cursor:pointer;text-align:left;margin:0;}
+  .pc-notas-res span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pc-notas-res.vacia{cursor:default;font-style:italic;}
+  .pc-notas-ver{flex:none;color:var(--brass);text-decoration:underline;}
+  .pc-notas{max-height:340px;overflow:auto;}
+  .pc-imp{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink);margin:6px 0 0;}
+  .pc-imp input{width:auto;}
 </style>
 </head>
 <body>
@@ -162,27 +184,15 @@
   <div class="card">
     <h3>Mis prospectos</h3>
     <p class="filtro-activo" id="filtro-activo" style="display:none;"></p>
-    <div class="sort-controls">
-      <label style="margin:0;">Ordenar por</label>
-      <select id="sort-field-pipeline" onchange="renderContactsTable()">
-        <option value="fecha">Fecha de registro</option>
-        <option value="nombre">Nombre</option>
-        <option value="fecha_cierre_tentativa">Fecha de cierre tentativa</option>
-        <option value="tipo">Tipo (propietario/asesor)</option>
-        <option value="estado">Estado</option>
-      </select>
-      <button class="sort-dir-btn" onclick="toggleSortDir()" id="sort-dir-pipeline">↓ desc</button>
-      <label style="margin:0;">luego por</label>
-      <select id="sort-field-pipeline-2" onchange="renderContactsTable()">
-        <option value="">(sin segundo criterio)</option>
-        <option value="fecha">Fecha de registro</option>
-        <option value="nombre">Nombre</option>
-        <option value="fecha_cierre_tentativa">Fecha de cierre tentativa</option>
-        <option value="tipo">Tipo (propietario/asesor)</option>
-        <option value="estado">Estado</option>
-      </select>
+    <div class="sort-controls pc-filtros">
+      <input id="f-buscar" placeholder="Buscar nombre, folio o municipio" oninput="renderContactsTable()" style="width:240px;">
+      <label style="margin:0;">Estado</label><select id="f-estado" onchange="renderContactsTable()"></select>
+      <label style="margin:0;">Cierre</label><select id="f-cierre" onchange="renderContactsTable()">
+        <option value="">Todos</option><option value="semana">Esta semana</option><option value="vencido">Vencido</option><option value="sin">Sin fecha</option></select>
+      <label style="margin:0;display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="f-atencion" style="width:auto;" onchange="renderContactsTable()"> Solo los que requieren atención</label>
     </div>
-    <div class="pc-lista" id="contacts-body"></div>
+    <select id="sort-field-pipeline" hidden><option value="fecha">fecha</option></select><select id="sort-field-pipeline-2" hidden><option value=""></option></select>
+    <div class="pc-secciones" id="contacts-body"></div>
     <p class="empty" id="contacts-empty" style="display:none;">Aún no has registrado prospectos.</p>
   </div>
 <div class="ukfoot"><em>La firma del macrolote.</em><span>© Urbakasa · Criterio validado | Riesgo mitigado</span></div>
@@ -258,7 +268,7 @@ async function loadContacts(){
 }
 function renderKpis(){ document.getElementById('kpis-emb').innerHTML = UKEmb.kpisHTML(UKEmb.kpis(misContactos), 'filtrarEmb'); }
 const FILTRO_TXT = { todos:'todos', propios:'propios', por_contactar:'por contactar', contacto:'contactados', seguimiento:'en seguimiento', venta:'ventas', fuera:'no interesa',
-  'a-contactar':'sin contactar a tiempo', 'a-nota':'seguimiento sin nota reciente', 'a-vence':'análisis por vencer' };
+  'a-contactar':'sin contactar a tiempo', 'a-nota':'seguimiento sin nota reciente', 'a-vence':'análisis por vencer', 'a-d10':'recordatorio del día 10', 'a-nuevo':'nuevos por contactar', 'a-cierre':'cierre vencido' };
 function filtrarEmb(f){ filtroEmb = (f==='todos' || f===filtroEmb) ? '' : f; renderContactsTable(); document.getElementById('contacts-body').scrollIntoView({ behavior:'smooth', block:'start' }); }
 async function copiarEnlace(){
   const b = document.getElementById('mi-enlace-btn');
@@ -297,61 +307,104 @@ function sortBy(list, field, dir, field2){
   });
 }
 
-const notasAbiertas = new Set(), notaNueva = new Set();
+const notasAbiertas = new Set(), notaNueva = new Set(), seccionesCerradas = new Set(['fuera']);
+const SECCIONES = [
+  ['atencion', 'Requiere atención hoy', '#E0553F'],
+  ['seguimiento', 'En seguimiento', '#C9A84C'],
+  ['contacto', 'Contactados', '#7FA8D9'],
+  ['venta', 'Ventas', '#8FBF8F'],
+  ['fuera', 'No interesa', '#D9826B']
+];
+const PRIORIDAD = { contactar:0, nuevo:1, cierre:2, vence:3, d10:4, nota:5 };
+function filtrosPanel(lista){
+  const selE = document.getElementById('f-estado');
+  if(selE && !selE.options.length) selE.innerHTML = '<option value="">Todos</option>' + UKEmb.ESTADOS.map(e=>'<option value="'+e[0]+'">'+e[1]+'</option>').join('');
+  const q = (document.getElementById('f-buscar').value||'').trim().toLowerCase(), fE = selE.value, fC = document.getElementById('f-cierre').value, fA = document.getElementById('f-atencion').checked;
+  return lista.filter(c=>{
+    if(fE && c.estado!==fE) return false;
+    if(fA && !UKEmb.requiereAtencion(c)) return false;
+    if(q && ![c.nombre, c.terreno_folio, c.terreno_municipio, c.telefono].join(' ').toLowerCase().includes(q)) return false;
+    if(fC){ const ci = UKEmb.cierreInfo(c);
+      if(fC==='sin' && ci) return false;
+      if(fC==='vencido' && !(ci && ci.dias < 0)) return false;
+      if(fC==='semana' && !(ci && ci.dias >= 0 && ci.dias <= 7)) return false; }
+    return true;
+  });
+}
 function renderContactsTable(){
   const body = document.getElementById('contacts-body');
   const empty = document.getElementById('contacts-empty');
   body.innerHTML = '';
   if(misContactos.length === 0){ empty.style.display = 'block'; return; }
   empty.style.display = 'none';
-  const field = document.getElementById('sort-field-pipeline').value;
-  const field2 = document.getElementById('sort-field-pipeline-2').value;
   const fa = document.getElementById('filtro-activo');
   fa.style.display = filtroEmb ? '' : 'none';
   fa.innerHTML = filtroEmb ? 'Mostrando: <strong>'+escH(FILTRO_TXT[filtroEmb]||filtroEmb)+'</strong> · <button class="edit-link" style="display:inline;padding:0;" onclick="filtrarEmb(\'todos\')">ver todos</button>' : '';
-  // los urgentes (sin contactar) primero
-  const sorted = sortBy(UKEmb.filtra(misContactos, filtroEmb), field, sortDirPipeline, field2);
-  const urg = c=>UKEmb.alertasDe(c).some(a=>a.tipo==='contactar') ? 0 : 1;
-  sorted.sort((x,y)=>urg(x)-urg(y));
-  sorted.forEach(c=>body.appendChild(tarjetaProspecto(c)));
+  const lista = filtrosPanel(UKEmb.filtra(misContactos, filtroEmb));
+  const grupos = {}; SECCIONES.forEach(x=>grupos[x[0]] = []);
+  lista.forEach(c=>{ const k = UKEmb.requiereAtencion(c) ? 'atencion' : (grupos[c.estado] ? c.estado : 'contacto'); grupos[k].push(c); });
+  const prio = c=>Math.min.apply(null, UKEmb.alertasDe(c).map(a=>PRIORIDAD[a.tipo]!==undefined ? PRIORIDAD[a.tipo] : 9).concat([9]));
+  const cierreOrd = c=>{ const ci = UKEmb.cierreInfo(c); return ci ? ci.dias : 99999; };
+  grupos.atencion.sort((x,y)=>prio(x)-prio(y) || String(x.asignado_at||x.fecha||'').localeCompare(String(y.asignado_at||y.fecha||'')));
+  ['seguimiento','contacto','venta','fuera'].forEach(k=>grupos[k].sort((x,y)=>cierreOrd(x)-cierreOrd(y) || String(y.fecha||'').localeCompare(String(x.fecha||''))));
+  if(!lista.length){ body.innerHTML = '<p class="empty">Ningún prospecto coincide con estos filtros.</p>'; return; }
+  SECCIONES.forEach(([k, titulo, color])=>{
+    const g = grupos[k]; if(!g.length) return;
+    const sec = document.createElement('section');
+    sec.className = 'pc-sec'; sec.style.setProperty('--sc', color);
+    const abierta = !seccionesCerradas.has(k);
+    sec.innerHTML = '<button class="pc-sec-h" onclick="seccionToggle(\''+k+'\')"><span>'+(abierta?'▾':'▸')+' '+escH(titulo)+'</span><span class="pc-sec-n">'+g.length+'</span></button>';
+    if(abierta){ const grid = document.createElement('div'); grid.className = 'pc-lista'; g.forEach(c=>grid.appendChild(tarjetaProspecto(c))); sec.appendChild(grid); }
+    body.appendChild(sec);
+  });
 }
+function seccionToggle(k){ if(seccionesCerradas.has(k)) seccionesCerradas.delete(k); else seccionesCerradas.add(k); renderContactsTable(); }
 function tarjetaProspecto(c){
   const div = document.createElement('div');
-  const alertas = UKEmb.alertasDe(c), urgente = alertas.some(a=>a.tipo==='contactar');
-  div.className = 'pcard' + (c.estado==='fuera' ? ' fuera' : '') + (urgente ? ' urgente' : '');
+  const alertas = UKEmb.alertasDe(c), urgente = alertas.some(a=>a.tipo==='contactar'), nuevo = alertas.some(a=>a.tipo==='nuevo');
+  div.className = 'pcard' + (c.estado==='fuera' ? ' fuera' : '') + (urgente ? ' urgente' : '') + (nuevo ? ' nuevo' : '');
   div.id = 'pc-'+c.id;
   div.style.setProperty('--c', UKEmb.estadoColor(c.estado));
   const dig = String(c.telefono||'').replace(/\D/g,'').slice(-10);
   const nombre = String(c.nombre||'').split(' · terreno')[0];
-  const lugar = [c.terreno_folio ? 'Terreno '+c.terreno_folio : '', c.terreno_municipio||''].filter(Boolean).join(' · ');
-  const hist = c.historial_cierre || [];
+  const sub = [c.terreno_folio ? 'Terreno '+c.terreno_folio : '', c.terreno_municipio||'', c.tipo||'', c.telefono||''].filter(Boolean).join(' · ');
+  const uc = UKEmb.ultimoContacto(c), ci = UKEmb.cierreInfo(c), hist = c.historial_cierre || [];
+  const vence = c.apto_vence ? UKEmb.fechaLarga(c.apto_vence) : '';
+  const hechos = [
+    '<span>Último contacto: <strong>'+(uc===null ? 'sin registrar' : (uc===0 ? 'hoy' : 'hace '+uc+' día'+(uc===1?'':'s')))+'</strong></span>',
+    '<span id="cierre-cell-'+c.id+'" class="'+(ci && ci.nivel ? 'pc-cierre-'+ci.nivel : '')+'">Cierre: <strong>'+(ci ? escH(ci.fecha)+(ci.nivel==='vencido' ? ' (vencido)' : (ci.dias>=0 && ci.dias<=30 ? ' (en '+ci.dias+' día'+(ci.dias===1?'':'s')+')' : '')) : 'sin fecha')+'</strong>'+
+      (hist.length ? ' <span class="hist-badge" onclick="verHistorialCierre(\''+c.id+'\')">(pospuesto '+hist.length+'×)</span>' : '')+'<button class="edit-link" onclick="startEditCierre(\''+c.id+'\')">editar</button></span>',
+    vence ? '<span>Análisis vigente hasta: <strong>'+escH(vence)+'</strong></span>' : '',
+    c.monto ? '<span>Monto: <strong>'+fmt(c.monto)+'</strong></span>' : ''
+  ].filter(Boolean).join('');
   const avisos = alertas.map(a=>{
-    if(a.tipo==='contactar') return '<div class="pc-alerta">⚠ Sin contactar: '+escH(a.txt.replace('sin contactar ',''))+(dig.length===10 && (c.terreno_ficha||c.terreno_id) ? ' <button onclick="verTerreno(\''+c.id+'\')">contactar ahora</button>' : '')+'</div>';
+    if(a.tipo==='contactar') return '<div class="pc-alerta">⚠ Sin contactar: '+escH(a.txt.replace('sin contactar ',''))+((c.terreno_ficha||c.terreno_id) ? ' <button onclick="verTerreno(\''+c.id+'\')">contactar ahora</button>' : '')+'</div>';
+    if(a.tipo==='nuevo') return '<div class="pc-alerta nuevo">🆕 Nuevo prospecto: atiéndelo hoy'+((c.terreno_ficha||c.terreno_id) ? ' <button onclick="verTerreno(\''+c.id+'\')">contactar ahora</button>' : '')+'</div>';
     if(a.tipo==='d10') return '<div class="pc-alerta suave">🔔 '+escH(a.txt)+' <button onclick="enviarRecordatorio(\''+c.id+'\',\'d10\')">enviar recordatorio</button></div>';
     if(a.tipo==='vence') return '<div class="pc-alerta suave">⏳ '+escH(a.txt)+' <button id="vence-'+c.id+'" onclick="enviarRecordatorio(\''+c.id+'\',\'vence\')">enviar recordatorio</button></div>';
-    return '<div class="pc-alerta suave">⚠ '+escH(a.txt)+'</div>';
+    if(a.tipo==='cierre') return '<div class="pc-alerta suave">📅 '+escH(a.txt)+' <button onclick="startEditCierre(\''+c.id+'\')">actualizar</button></div>';
+    return '<div class="pc-alerta suave">⚠ '+escH(a.txt)+' <button onclick="notaAbrir(\''+c.id+'\')">agregar nota</button></div>';
   }).join('');
-  const notas = segNotas(c), ult = notas[notas.length-1];
-  const ultHTML = ult
-    ? '<div class="pc-nota"><div class="seg-meta">Última nota · '+escH(segFecha(ult.fecha))+' · '+escH(ult.autor_nombre||'')+'</div><div style="white-space:pre-wrap;">'+escH(ult.texto||'')+'</div></div>'
-    : '<div class="pc-nota vacia">Sin notas todavía.</div>';
+  const notas = segNotas(c), ult = notas[notas.length-1], imp = UKEmb.notasImportantes(c);
+  const pins = imp.map(n=>'<div class="pc-pin">📌 <span class="seg-meta">'+escH(segFecha(n.fecha))+' · '+escH(n.autor_nombre||'')+'</span><div>'+escH(n.texto||'')+'</div></div>').join('');
+  const prev = ult ? String(ult.texto||'').replace(/\s+/g,' ') : '';
+  const resumen = notas.length
+    ? '<button class="pc-notas-res" onclick="notasVer(\''+c.id+'\')"><span>📝 '+notas.length+' nota'+(notas.length===1?'':'s')+' · última '+escH(segFecha(ult.fecha))+': «'+escH(prev.slice(0,90))+(prev.length>90?'…':'')+'»</span><span class="pc-notas-ver">'+(notasAbiertas.has(c.id) ? 'ocultar' : 'ver notas')+'</span></button>'
+    : '<p class="pc-notas-res vacia">📝 Sin notas todavía.</p>';
   div.innerHTML =
-    '<div class="pc-top"><div style="min-width:0;"><p class="pc-nombre">'+escH(nombre)+'</p>'+(lugar ? '<p class="pc-sub">'+escH(lugar)+'</p>' : '')+'</div>'+
+    '<div class="pc-top"><div style="min-width:0;"><p class="pc-nombre">'+escH(nombre)+'</p><p class="pc-sub" id="tipo-cell-'+c.id+'">'+escH(sub)+' <button class="edit-link" style="display:inline;padding:0;" onclick="startEditTipo(\''+c.id+'\')">editar tipo</button></p></div>'+
       UKEmb.estadoSelect(c, 'updateEstado(\''+c.id+'\', this.value)')+'</div>'+
-    '<div class="pc-meta"><span>'+escH(segFecha(c.fecha))+'</span><span id="tipo-cell-'+c.id+'">'+escH(c.tipo||'—')+'<button class="edit-link" onclick="startEditTipo(\''+c.id+'\')">editar</button></span>'+
-      '<span>'+escH(c.telefono||'sin teléfono')+'</span>'+
-      '<span id="cierre-cell-'+c.id+'">Cierre: '+escH(c.fecha_cierre_tentativa||'—')+(hist.length ? ' <span class="hist-badge" onclick="verHistorialCierre(\''+c.id+'\')">(pospuesto '+hist.length+'×)</span>' : '')+'<button class="edit-link" onclick="startEditCierre(\''+c.id+'\')">editar</button></span>'+
-      (c.monto ? '<span>Monto: '+fmt(c.monto)+'</span>' : '')+'</div>'+
-    avisos + ultHTML +
+    '<div class="pc-meta">'+hechos+'</div>'+
+    avisos + pins + resumen +
+    (notasAbiertas.has(c.id) ? '<div class="pc-notas">'+notas.slice().reverse().map(n=>segNotaHTML(c, n)).join('')+'</div>' : '')+
     '<div class="pc-acc">'+
       ((c.terreno_ficha || c.terreno_id) ? '<button class="pc-btn prim" onclick="verTerreno(\''+c.id+'\')">ver terreno y enviar</button>' : '')+
       (dig.length===10 ? '<a class="pc-btn" href="https://wa.me/52'+dig+'" target="_blank" rel="noopener">WhatsApp</a>' : '')+
       '<button class="pc-btn" onclick="notaAbrir(\''+c.id+'\')">+ nota</button>'+
-      (notas.length > 1 ? '<button class="pc-btn" onclick="notasVer(\''+c.id+'\')">'+(notasAbiertas.has(c.id) ? 'ocultar notas' : 'ver todas las notas ('+notas.length+')')+'</button>' : '')+
     '</div>'+
     (notaNueva.has(c.id) ? '<div class="pc-nueva"><textarea id="coment-new-'+c.id+'" placeholder="Nueva nota de seguimiento (se guarda con la fecha de hoy)"></textarea>'+
-      '<div class="fila"><button class="pc-btn prim" onclick="saveComentarioLog(\''+c.id+'\')">Guardar nota</button><button class="pc-btn" onclick="notaAbrir(\''+c.id+'\')">Cancelar</button></div></div>' : '')+
-    (notasAbiertas.has(c.id) ? '<div class="pc-notas">'+notas.slice().reverse().map(n=>segNotaHTML(c, n)).join('')+'</div>' : '');
+      '<label class="pc-imp"><input type="checkbox" id="imp-new-'+c.id+'"> 📌 Importante: dejarla fija arriba de la tarjeta</label>'+
+      '<div class="fila"><button class="pc-btn prim" onclick="saveComentarioLog(\''+c.id+'\')">Guardar nota</button><button class="pc-btn" onclick="notaAbrir(\''+c.id+'\')">Cancelar</button></div></div>' : '');
   return div;
 }
 function notaAbrir(id){ if(notaNueva.has(id)) notaNueva.delete(id); else notaNueva.add(id); renderContactsTable(); const t = document.getElementById('coment-new-'+id); if(t) t.focus(); }
@@ -360,9 +413,17 @@ function segNotaHTML(c, n){
   const mia = n.autor===userId;
   const marca = (n.editado_admin ? '<span class="seg-marca">editada por administración el '+escH(segFecha(n.editado_admin_at))+'</span>' : '')+
     (n.editado_at && !n.editado_admin ? '<span class="seg-marca" style="color:var(--ink-soft)">editada el '+escH(segFecha(n.editado_at))+'</span>' : '');
-  return '<div class="seg-nota" id="seg-'+escH(n.id||'')+'"><div class="seg-meta">'+escH(segFecha(n.fecha))+' · '+escH(n.autor_nombre||'')+marca+
-    (mia && n.id ? ' <button class="edit-link" style="display:inline;padding:0 0 0 6px;" onclick="segEditar(\''+c.id+'\',\''+escH(n.id)+'\')">editar</button>' : '')+'</div>'+
+  return '<div class="seg-nota" id="seg-'+escH(n.id||'')+'"><div class="seg-meta">'+(n.importante?'📌 ':'')+escH(segFecha(n.fecha))+' · '+escH(n.autor_nombre||'')+marca+
+    (mia && n.id ? ' <button class="edit-link" style="display:inline;padding:0 0 0 6px;" onclick="segEditar(\''+c.id+'\',\''+escH(n.id)+'\')">editar</button>'+
+      ' <button class="edit-link" style="display:inline;padding:0 0 0 6px;" onclick="notaPin(\''+c.id+'\',\''+escH(n.id)+'\')">'+(n.importante ? 'quitar 📌' : 'marcar 📌 importante')+'</button>' : '')+'</div>'+
     '<div style="white-space:pre-wrap;font-size:12.5px;">'+escH(n.texto||'')+'</div></div>';
+}
+async function notaPin(pid, nid){
+  const c = misContactos.find(x=>x.id===pid); if(!c) return;
+  const log = segNotas(c).map(n=>{ if(n.id!==nid) return n; const x = Object.assign({}, n); if(x.importante) delete x.importante; else x.importante = true; return x; });
+  const { error } = await client.from('prospectos').update({ comentarios_log: log }).eq('id', pid).eq('created_by', userId);
+  if(error){ alert('No se pudo marcar la nota: '+error.message); return; }
+  notasAbiertas.add(pid); loadContacts();
 }
 // Recordatorios: se abren en el chat del prospecto y quedan anotados en el seguimiento (así la alerta se apaga en cualquier equipo)
 async function enviarRecordatorio(id, tipo){
@@ -620,7 +681,9 @@ async function saveComentarioLog(id){
   const texto = document.getElementById('coment-new-'+id).value.trim();
   if(!texto) return;
   const c = misContactos.find(x=>x.id===id);
-  const log = segNotas(c).concat([{ texto, fecha: todayISO() }]);
+  const imp = document.getElementById('imp-new-'+id);
+  const nota = { texto, fecha: todayISO() }; if(imp && imp.checked) nota.importante = true;
+  const log = segNotas(c).concat([nota]);
   const { error } = await client.from('prospectos').update({ comentarios_log: log }).eq('id', id).eq('created_by', userId);
   if(error){ alert('No se pudo agregar la nota: '+error.message); return; }
   notaNueva.delete(id); loadContacts();
@@ -643,7 +706,7 @@ async function saveTipo(id){
 function startEditCierre(id){
   const c = misContactos.find(x=>x.id===id);
   const cell = document.getElementById('cierre-cell-'+id);
-  cell.innerHTML = '<div class="coment-edit-box"><input type="date" id="cierre-edit-'+id+'" value="'+(c.fecha_cierre_tentativa||'')+'">'+
+  cell.innerHTML = '<div class="coment-edit-box" style="display:inline-flex;gap:6px;align-items:center;">Cierre: <input type="date" style="width:auto;" id="cierre-edit-'+id+'" value="'+(c.fecha_cierre_tentativa||'')+'">'+
     '<button onclick="saveCierre(\''+id+'\')">Guardar</button></div>';
 }
 

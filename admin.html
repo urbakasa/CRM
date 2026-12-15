@@ -175,6 +175,18 @@
   .mr-checks input{width:auto;}
   #mr-card .full{grid-column:1/-1;}
   .mr-sp-calc{margin:10px 0 0;padding:10px 12px;border:1px solid var(--brass);border-radius:3px;background:var(--brass-soft);font-size:13px;line-height:1.6;}
+
+  /* ── Seguimiento plegado y notas importantes (14 dic 2026, 2.ª versión) ── */
+  .seg-datos{font-size:12.5px;color:var(--ink-soft);margin:4px 0;}
+  .seg-datos strong{color:var(--ink);font-weight:600;}
+  .seg-cierre-pronto{color:var(--brass)!important;}
+  .seg-cierre-vencido{color:#F07A62!important;}
+  .seg-pin{border-left:3px solid var(--brass);background:rgba(201,168,76,.10);border-radius:3px;padding:6px 10px;margin:4px 0;font-size:13px;line-height:1.45;}
+  .seg-pin .seg-meta{display:inline;}
+  .seg-plegado>summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .seg-imp{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:6px 0;color:var(--ink);}
+  .seg-imp input{width:auto;}
+  .emb-c{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 7%,transparent);border-radius:3px;padding:8px 12px;margin:8px 0;}
 </style>
 </head>
 <body>
@@ -367,6 +379,7 @@
         <label style="margin:0;">Desde</label><input type="date" id="sg-desde" style="width:auto;" onchange="renderSeguimiento()">
         <label style="margin:0;">Hasta</label><input type="date" id="sg-hasta" style="width:auto;" onchange="renderSeguimiento()">
         <input id="sg-buscar" placeholder="Buscar contacto, folio o texto" style="width:240px;" oninput="renderSeguimiento()">
+        <label style="margin:0;display:inline-flex;align-items:center;gap:6px;"><input type="checkbox" id="sg-imp" style="width:auto;" onchange="renderSeguimiento()"> solo 📌 importantes</label>
       </div>
       <p class="stat-sub" id="sg-conteo" style="margin:0 0 8px;"></p>
       <div id="sg-body"></div>
@@ -1225,6 +1238,7 @@ function renderSeguimiento(){
       const f = String(n.fecha||'').slice(0,10);
       if(fD && f < fD) return; if(fH && f > fH) return;
       if(q && ![c.nombre, c.terreno_folio, c.terreno_municipio, n.texto].join(' ').toLowerCase().includes(q)) return;
+      if(document.getElementById('sg-imp').checked && !n.importante) return;
       filas.push({ c, n, f });
     });
   });
@@ -1234,7 +1248,7 @@ function renderSeguimiento(){
     const t = c.terreno_id ? terrenos.find(x=>x.id===c.terreno_id) : null;
     const marca = n.editado_admin ? ' <span class="seg-marca">editada por administración</span>' : '';
     return '<div class="sg-fila" style="--c:'+UKEmb.estadoColor(c.estado)+'">'+
-      '<div class="sg-meta"><strong>'+esc(segFecha(n.fecha))+'</strong> · '+esc(n.autor_nombre || nombrePerfil(n.autor) || '')+marca+'</div>'+
+      '<div class="sg-meta">'+(n.importante ? '📌 ' : '')+'<strong>'+esc(segFecha(n.fecha))+'</strong> · '+esc(n.autor_nombre || nombrePerfil(n.autor) || '')+marca+'</div>'+
       '<div class="sg-cont">'+esc(String(c.nombre||'').split(' · terreno')[0])+
         (t ? ' · <button class="edit-link" style="display:inline;padding:0;" onclick="sgIr(\''+t.id+'\')">'+esc(t.folio||'')+'</button> '+esc(t.municipio||'') : '')+
         ' · '+UKEmb.estadoChip(c.estado)+' <span class="stat-sub" style="display:inline;">('+esc(nombrePerfil(c.created_by))+')</span></div>'+
@@ -1242,6 +1256,18 @@ function renderSeguimiento(){
   }).join('') : '<p class="empty">No hay notas con estos filtros.</p>';
 }
 function sgIr(id){ document.querySelector('.tab[data-tab="terrenos"]').click(); irATarjeta(id); }
+function embContactosHTML(lista){
+  const orden = c=>UKEmb.requiereAtencion(c) ? 0 : ({ seguimiento:1, contacto:2, por_contactar:0, venta:3, fuera:4 }[c.estado] || 2);
+  return lista.slice().sort((a,b)=>orden(a)-orden(b)).map(c=>{
+    const t = c.terreno_id ? terrenos.find(x=>x.id===c.terreno_id) : null;
+    const al = UKEmb.alertasDe(c);
+    return '<div class="emb-c" style="--c:'+UKEmb.estadoColor(c.estado)+'">'+
+      '<p style="margin:0;"><strong>'+esc(String(c.nombre||'').split(' · terreno')[0])+'</strong>'+
+        (t ? ' · <button class="edit-link" style="display:inline;padding:0;" onclick="sgIr(\''+t.id+'\')">'+esc(t.folio||'')+'</button> '+esc(t.municipio||'') : '')+' · '+UKEmb.estadoChip(c.estado)+'</p>'+
+      (al.length ? '<p class="stat-sub" style="margin:2px 0;color:var(--rust);">'+al.map(a=>esc(a.txt)).join(' · ')+'</p>' : '')+
+      segDatosHTML(c)+segPinsHTML(c)+segPanelHTML(c, 'emb')+'</div>';
+  }).join('') || '<p class="stat-sub">Sin contactos todavía.</p>';
+}
 function renderEmbajadores(){
   const container = document.getElementById('embajadores-body');
   const porEmbajador = {};
@@ -1287,7 +1313,9 @@ function renderEmbajadores(){
       (p.enlace ? ' <span class="stat-sub" style="display:inline;">· enlace: urbakasa.com/registro-terreno/?origen=emb-'+esc(p.enlace)+'</span>' : '')+'</p>'+
       '<p class="stat-sub" style="margin:-4px 0 8px;" id="emb-correo-'+p.id+'">Correo para prospectos: <strong>'+esc(p.correo_contacto||'sin correo')+'</strong>'+
       '<button class="edit-link" style="display:inline;padding:0 0 0 8px;" onclick="embCorreoEditar(\''+p.id+'\')">editar</button></p>'+
-      UKEmb.kpisHTML(UKEmb.kpis(lista))+'</div>';
+      UKEmb.kpisHTML(UKEmb.kpis(lista))+
+      '<details class="conv emb-contactos"'+(segAbiertos.has('embl'+p.id)?' open':'')+' ontoggle="segToggle(this,\'embl'+p.id+'\')"><summary>ver sus '+lista.length+' contacto'+(lista.length===1?'':'s')+' con su seguimiento</summary>'+
+        embContactosHTML(lista)+'</details></div>';
   });
   html = '<div class="emb-bloque" id="material-admin" style="margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line);"><p style="margin:0 0 6px;"><strong>Material para embajadores</strong></p>'+
     '<p class="stat-sub" style="margin:0 0 8px;">Lo envían los embajadores desde su panel junto con su mensaje. Al subir un archivo nuevo, reemplaza al anterior.</p>'+
@@ -1742,7 +1770,7 @@ function renderTerrenos(){
         g('Gestión',
           (esBodega(t) ? '' : '<button class="edit-link" onclick="editarTerreno(\''+t.id+'\')">editar datos</button>')+
           '<button class="edit-link" onclick="elegirAdjuntos(\''+t.id+'\')">agregar archivos</button>'+
-          '<button class="edit-link" onclick="startEditNotasTerreno(\''+t.id+'\')">'+(t.notas?'editar notas':'agregar notas')+'</button>'+
+          '<button class="edit-link" onclick="startEditNotasTerreno(\''+t.id+'\')">'+(t.notas?'editar notas internas':'notas internas (solo tú)')+'</button>'+
           (t.en_pipeline ? '' : '<button class="edit-link" onclick="agregarTerrenoAPipeline(\''+t.id+'\')">agregar a pipeline</button>')+
           '<button class="edit-link" onclick="pqAbrir(\'terreno\',\''+t.id+'\')">registrar pregunta</button>'+
           embAsignacionHTML(t)+
@@ -4180,8 +4208,7 @@ function embEstadoHTML(t){
     return '<p class="stat-sub" style="margin:4px 0 0;color:var(--moss);">Asignado a '+esc(nombrePerfil(c.created_by))+' · '+UKEmb.estadoChip(c.estado)+
       UKEmb.alertasDe(c).map(a=>' <span style="color:var(--rust)">· '+esc(a.txt)+'</span>').join('')+
       (c.estado==='venta' && c.monto ? ' · '+fmt(c.monto) : '')+'</p>'+
-      (ult ? '<div class="tr-ultnota"><span class="seg-meta">Última nota · '+esc(segFecha(ult.fecha))+' · '+esc(ult.autor_nombre || nombrePerfil(ult.autor) || '')+'</span><div style="white-space:pre-wrap;">'+esc(ult.texto||'')+'</div></div>' : '<p class="stat-sub" style="margin:4px 0 0;"><em>Sin notas del embajador todavía.</em></p>')+
-      segPanelHTML(c, 'tr');
+      segDatosHTML(c) + segPinsHTML(c) + segPanelHTML(c, 'tr');
   }).join('');
 }
 // ───────── Seguimiento (notas con fecha, autor y marca de edición) ─────────
@@ -4192,17 +4219,30 @@ function segFecha(f){ if(!f) return ''; const d = new Date(String(f).slice(0,10)
 function segNotaHTML(c, n, pref){
   const marca = (n.editado_admin ? '<span class="seg-marca">editada por administración el '+esc(segFecha(n.editado_admin_at))+'</span>' : '')+
     (n.editado_at && !n.editado_admin ? '<span class="seg-marca" style="color:var(--ink-soft)">editada el '+esc(segFecha(n.editado_at))+'</span>' : '');
-  return '<div class="seg-nota" id="seg-'+pref+'-'+esc(n.id||'')+'"><div class="seg-meta">'+esc(segFecha(n.fecha))+' · '+esc(n.autor_nombre || nombrePerfil(n.autor) || 'sin autor')+marca+
-    (n.id ? ' <button class="edit-link" style="display:inline;padding:0 0 0 6px;" onclick="segEditar(\''+c.id+'\',\''+esc(n.id)+'\',\''+pref+'\')">editar</button>' : '')+'</div>'+
+  return '<div class="seg-nota" id="seg-'+pref+'-'+esc(n.id||'')+'"><div class="seg-meta">'+(n.importante?'📌 ':'')+esc(segFecha(n.fecha))+' · '+esc(n.autor_nombre || nombrePerfil(n.autor) || 'sin autor')+marca+
+    (n.id ? ' <button class="edit-link" style="display:inline;padding:0 0 0 6px;" onclick="segEditar(\''+c.id+'\',\''+esc(n.id)+'\',\''+pref+'\')">editar</button>'+
+      ' <button class="edit-link" style="display:inline;padding:0 0 0 6px;" onclick="segPin(\''+c.id+'\',\''+esc(n.id)+'\',\''+pref+'\')">'+(n.importante ? 'quitar 📌' : 'marcar 📌 importante')+'</button>' : '')+'</div>'+
     '<div style="white-space:pre-wrap;font-size:13px;">'+esc(n.texto||'')+'</div></div>';
 }
+// Datos del seguimiento de un vistazo (14 dic 2026): último contacto, cierre y vigencia del análisis
+function segDatosHTML(c){
+  const uc = UKEmb.ultimoContacto(c), ci = UKEmb.cierreInfo(c);
+  return '<p class="seg-datos">Último contacto: <strong>'+(uc===null ? 'sin registrar' : (uc===0 ? 'hoy' : 'hace '+uc+' día'+(uc===1?'':'s')))+'</strong>'+
+    ' · Cierre: <strong class="'+(ci && ci.nivel ? 'seg-cierre-'+ci.nivel : '')+'">'+(ci ? esc(ci.fecha)+(ci.nivel==='vencido' ? ' (vencido)' : '') : 'sin fecha')+'</strong>'+
+    (c.apto_vence ? ' · Análisis vigente hasta: <strong>'+esc(UKEmb.fechaLarga(c.apto_vence))+'</strong>' : '')+'</p>';
+}
+function segPinsHTML(c){
+  return UKEmb.notasImportantes(c).map(n=>'<div class="seg-pin">📌 <span class="seg-meta">'+esc(segFecha(n.fecha))+' · '+esc(n.autor_nombre || nombrePerfil(n.autor) || '')+'</span><div>'+esc(n.texto||'')+'</div></div>').join('');
+}
 function segPanelHTML(c, pref){
-  const notas = segNotas(c), ult = notas[notas.length-1];
-  return '<details class="conv" id="segdet-'+pref+'-'+c.id+'"'+(segAbiertos.has(pref+c.id)?' open':'')+' ontoggle="segToggle(this,\''+pref+c.id+'\')"><summary>seguimiento con '+esc(nombrePerfil(c.created_by))+' ('+notas.length+' nota'+(notas.length===1?'':'s')+')'+
-    (ult ? ' · última: '+esc(segFecha(ult.fecha))+' — '+esc(String(ult.texto||'').slice(0,80))+(String(ult.texto||'').length>80?'…':'') : '')+'</summary>'+
-    '<div style="padding:6px 0 2px;">'+(notas.length ? notas.map(n=>segNotaHTML(c,n,pref)).join('') : '<p class="stat-sub">Sin notas todavía.</p>')+
-    '<textarea id="seg-nueva-'+pref+'-'+c.id+'" placeholder="Nueva nota de seguimiento (se guarda con la fecha de hoy)" style="margin-top:8px;min-height:54px;"></textarea>'+
-    '<button class="edit-link tr-copiar" onclick="segAgregar(\''+c.id+'\',\''+pref+'\')">agregar nota</button></div></details>';
+  const notas = segNotas(c), ult = notas[notas.length-1], prev = ult ? String(ult.texto||'').replace(/\s+/g,' ') : '';
+  return '<details class="conv seg-plegado" id="segdet-'+pref+'-'+c.id+'"'+(segAbiertos.has(pref+c.id)?' open':'')+' ontoggle="segToggle(this,\''+pref+c.id+'\')"><summary>📝 '+notas.length+' nota'+(notas.length===1?'':'s')+' de seguimiento'+
+    (ult ? ' · última '+esc(segFecha(ult.fecha))+': «'+esc(prev.slice(0,80))+(prev.length>80?'…':'')+'»' : '')+'</summary>'+
+    '<div style="padding:6px 0 2px;">'+(notas.length ? notas.slice().reverse().map(n=>segNotaHTML(c,n,pref)).join('') : '<p class="stat-sub">Sin notas todavía.</p>')+
+    '<div class="seg-nueva"><p class="stat-sub" style="margin:8px 0 4px;"><strong>Nota para '+esc(nombrePerfil(c.created_by))+'</strong>: la verá en su panel, firmada «Administración». Para algo solo tuyo usa «notas internas».</p>'+
+    '<textarea id="seg-nueva-'+pref+'-'+c.id+'" placeholder="Nota de seguimiento (se guarda con la fecha de hoy)" style="min-height:54px;"></textarea>'+
+    '<label class="seg-imp"><input type="checkbox" id="seg-imp-'+pref+'-'+c.id+'"> 📌 Importante: dejarla fija arriba de la tarjeta (en tu panel y en el del embajador)</label>'+
+    '<button class="edit-link tr-copiar" onclick="segAgregar(\''+c.id+'\',\''+pref+'\')">agregar nota para el embajador</button></div></div></details>';
 }
 const segAbiertos = new Set();
 function segToggle(el, k){ if(el.open) segAbiertos.add(k); else segAbiertos.delete(k); }
@@ -4226,9 +4266,18 @@ async function segGuardar(pid, nid, pref){
 async function segAgregar(pid, pref){
   const c = prospectos.find(x=>x.id===pid), el = document.getElementById('seg-nueva-'+pref+'-'+pid), txt = el ? el.value.trim() : '';
   if(!txt) return;
-  const log = segNotas(c).concat([{ texto: txt, fecha: todayISO() }]);
+  const imp = document.getElementById('seg-imp-'+pref+'-'+pid);
+  const nota = { texto: txt, fecha: todayISO() }; if(imp && imp.checked) nota.importante = true;
+  const log = segNotas(c).concat([nota]);
   const { error } = await client.from('prospectos').update({ comentarios_log: log }).eq('id', pid);
   if(error){ alert('No se pudo agregar la nota: '+error.message); return; }
+  segAbiertos.add(pref+pid); await loadAll(); renderAll();
+}
+async function segPin(pid, nid, pref){
+  const c = prospectos.find(x=>x.id===pid); if(!c) return;
+  const log = segNotas(c).map(n=>{ if(n.id!==nid) return n; const x = Object.assign({}, n); if(x.importante) delete x.importante; else x.importante = true; return x; });
+  const { error } = await client.from('prospectos').update({ comentarios_log: log }).eq('id', pid);
+  if(error){ alert('No se pudo marcar la nota: '+error.message+(/importante/i.test(error.message)?'':' (¿ya corriste el SQL v2.20?)')); return; }
   segAbiertos.add(pref+pid); await loadAll(); renderAll();
 }
 function userIdActual(){ return userId || ''; }
