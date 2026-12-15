@@ -42,6 +42,12 @@
     if(c.estado==='por_contactar'){
       const d = diasDesde(c.asignado_at || c.fecha);
       if(d!==null && d > ALERTA_CONTACTO_DIAS) a.push({ tipo:'contactar', txt:'sin contactar hace '+d+' días' });
+      else a.push({ tipo:'nuevo', txt:'nuevo prospecto: atiéndelo hoy' });
+    }
+    // fecha de cierre tentativa vencida (14 dic 2026)
+    if(c.estado!=='venta' && c.estado!=='fuera' && c.fecha_cierre_tentativa){
+      const fc = dia(c.fecha_cierre_tentativa);
+      if(fc && fc < hoy()) a.push({ tipo:'cierre', txt:'el cierre era el '+fechaLarga(c.fecha_cierre_tentativa)+': actualiza la fecha' });
     }
     if(c.estado==='contacto' || c.estado==='seguimiento'){
       const n = ultimaNotaPropia(c), d = diasDesde(n ? n.fecha : (c.asignado_at || c.fecha));
@@ -56,7 +62,7 @@
     return a;
   }
   function kpis(lista){
-    const k = { recibidos:0, propios:0, total:lista.length, por_contactar:0, contacto:0, seguimiento:0, venta:0, fuera:0, monto:0, alertas:{ contactar:0, nota:0, vence:0, d10:0 } };
+    const k = { recibidos:0, propios:0, total:lista.length, por_contactar:0, contacto:0, seguimiento:0, venta:0, fuera:0, monto:0, alertas:{ contactar:0, nota:0, vence:0, d10:0, nuevo:0, cierre:0 } };
     lista.forEach(c=>{
       if(esPropio(c)) k.propios++; else k.recibidos++;
       if(k[c.estado]!==undefined) k[c.estado]++; else k.contacto++;
@@ -82,7 +88,9 @@
       cel('No interesa', k.fuera, 'fuera', estadoColor('fuera'))+
       '</div>'+
       '<p class="kpi-tasas">Tasa de contacto <strong>'+k.tasaContacto+'%</strong> · Tasa de cierre <strong>'+k.tasaCierre+'%</strong></p>'+
-      ((k.alertas.contactar || k.alertas.nota || k.alertas.vence || k.alertas.d10) ? '<p class="kpi-alertas">'+[
+      ((k.alertas.contactar || k.alertas.nota || k.alertas.vence || k.alertas.d10 || k.alertas.nuevo || k.alertas.cierre) ? '<p class="kpi-alertas">'+[
+        k.alertas.nuevo ? '<span'+(onclickFn?' onclick="'+onclickFn+'(\'a-nuevo\')"':'')+'>🆕 '+k.alertas.nuevo+' nuevo'+(k.alertas.nuevo===1?'':'s')+' por contactar</span>' : '',
+        k.alertas.cierre ? '<span'+(onclickFn?' onclick="'+onclickFn+'(\'a-cierre\')"':'')+'>📅 '+k.alertas.cierre+' con la fecha de cierre vencida</span>' : '',
         k.alertas.contactar ? '<span'+(onclickFn?' onclick="'+onclickFn+'(\'a-contactar\')"':'')+'>⚠ '+k.alertas.contactar+' sin contactar hace más de '+ALERTA_CONTACTO_DIAS+' días</span>' : '',
         k.alertas.nota ? '<span'+(onclickFn?' onclick="'+onclickFn+'(\'a-nota\')"':'')+'>⚠ '+k.alertas.nota+' en seguimiento sin nota hace más de '+ALERTA_NOTA_DIAS+' días</span>' : '',
         k.alertas.d10 ? '<span'+(onclickFn?' onclick="'+onclickFn+'(\'a-d10\')"':'')+'>🔔 '+k.alertas.d10+' con 10 días o más desde el análisis: manda el recordatorio</span>' : '',
@@ -142,5 +150,14 @@
       ? 'Hola' + (nom ? ', '+nom : '') + '. ¿Qué preguntas le surgieron a tu cliente con el análisis de su terreno'+lugar+'? ¿Avanzamos con el Dictamen?'
       : 'Hola' + (nom ? ', '+nom : '') + '. ¿Qué preguntas te surgieron con el análisis de tu terreno'+lugar+'? ¿Avanzamos con el Dictamen?';
   }
-  window.UKEmb = { ESTADOS, estadoLabel, estadoColor, estadoSelect, estadoChip, alertasDe, kpis, kpisHTML, filtra, mensajeVence, mensajeDocsPago, mensajeDia10, NOTA_D10, NOTA_VENCE, esAsesor, MATERIAL, MENSAJE_MUESTRA, esPropio, esc };
+  // Seguimiento (14 dic 2026): último contacto del embajador, cierre y notas importantes
+  function ultimoContacto(c){ const n = ultimaNotaPropia(c); return n ? diasDesde(n.fecha) : null; }
+  function cierreInfo(c){
+    const fc = dia(c.fecha_cierre_tentativa); if(!fc) return null;
+    const r = Math.round((fc-hoy())/86400000);
+    return { fecha: fechaLarga(c.fecha_cierre_tentativa), dias: r, nivel: (c.estado==='venta'||c.estado==='fuera') ? '' : (r < 0 ? 'vencido' : (r <= 7 ? 'pronto' : '')) };
+  }
+  function notasImportantes(c){ return (Array.isArray(c.comentarios_log) ? c.comentarios_log : []).filter(n=>n.importante); }
+  function requiereAtencion(c){ return alertasDe(c).length > 0; }
+  window.UKEmb = { ESTADOS, estadoLabel, estadoColor, estadoSelect, estadoChip, alertasDe, kpis, kpisHTML, filtra, mensajeVence, mensajeDocsPago, mensajeDia10, ultimoContacto, cierreInfo, notasImportantes, requiereAtencion, fechaLarga, NOTA_D10, NOTA_VENCE, esAsesor, MATERIAL, MENSAJE_MUESTRA, esPropio, esc };
 })();
