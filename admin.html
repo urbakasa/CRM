@@ -149,6 +149,32 @@
   .ritmo-mal{color:var(--rust);}
   .ukfoot{max-width:inherit;margin-top:40px;padding-top:18px;border-top:1px solid var(--line);font-size:11.5px;color:#6F6B64;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;}
   .ukfoot em{font-family:'Playfair Display',serif;font-size:14px;color:var(--ink-soft);}
+
+  /* ── Tarjeta de terreno en dos columnas, acciones agrupadas y pestaña Seguimiento (14 dic 2026) ── */
+  #terrenos-body .aviso-item{padding:16px 18px;}
+  .trc-head{padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:10px;}
+  .trc-cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:26px;}
+  @media (max-width:980px){ .trc-cols{grid-template-columns:1fr;gap:12px;} }
+  .trc-col{min-width:0;}
+  .trc-h{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);font-weight:600;margin:0 0 6px;}
+  .trc-acc{display:flex;flex-wrap:wrap;gap:8px 0;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);align-items:center;}
+  .trc-grp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:0 16px 0 0;margin-right:16px;border-right:1px solid var(--line);}
+  .trc-grp:last-child{border-right:0;margin-right:0;}
+  .trc-grp-t{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;}
+  .trc-grp .edit-link{display:inline-block;padding:0;}
+  .trc-grp select{width:auto;}
+  .tr-ultnota{background:rgba(16,16,18,.35);border-left:3px solid var(--moss);border-radius:3px;padding:7px 10px;margin:6px 0 2px;font-size:13px;line-height:1.5;}
+  .tr-ultnota .seg-meta{display:block;margin-bottom:2px;}
+  .sg-fila{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 8%,transparent);border-radius:3px;padding:9px 12px;margin:0 0 8px;}
+  .sg-meta{font-size:12px;color:var(--ink-soft);}
+  .sg-cont{font-size:12.5px;margin:2px 0 4px;}
+  .sg-txt{white-space:pre-wrap;font-size:13.5px;line-height:1.5;}
+
+  .mr-checks{display:flex;flex-wrap:wrap;gap:6px 16px;}
+  .mr-checks label{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:13px;color:var(--ink);}
+  .mr-checks input{width:auto;}
+  #mr-card .full{grid-column:1/-1;}
+  .mr-sp-calc{margin:10px 0 0;padding:10px 12px;border:1px solid var(--brass);border-radius:3px;background:var(--brass-soft);font-size:13px;line-height:1.6;}
 </style>
 </head>
 <body>
@@ -168,6 +194,7 @@
     <button class="tab" data-tab="pipeline">Pipeline</button>
     <button class="tab" data-tab="cobros">Cobros</button>
     <button class="tab" data-tab="embajadores">Embajadores</button>
+    <button class="tab" data-tab="seguimiento">Seguimiento</button>
     <button class="tab" data-tab="avisos">Avisos</button>
     <button class="tab" data-tab="terrenos">Terrenos<span id="terrenos-badge"></span></button>
     <button class="tab" data-tab="requerimientos">Requerimientos<span id="rq-badge"></span></button>
@@ -330,6 +357,22 @@
     </div>
   </div>
 
+  <div class="panel" id="panel-seguimiento">
+    <div class="card">
+      <h3>Seguimiento de los <em>embajadores</em></h3>
+      <p class="stat-sub" style="margin:0 0 12px;">Todas las notas de todos los embajadores, de la más reciente a la más antigua. Toca el folio para abrir la tarjeta del terreno.</p>
+      <div class="sort-controls">
+        <label style="margin:0;">Embajador</label><select id="sg-emb" onchange="renderSeguimiento()"></select>
+        <label style="margin:0;">Estado</label><select id="sg-est" onchange="renderSeguimiento()"></select>
+        <label style="margin:0;">Desde</label><input type="date" id="sg-desde" style="width:auto;" onchange="renderSeguimiento()">
+        <label style="margin:0;">Hasta</label><input type="date" id="sg-hasta" style="width:auto;" onchange="renderSeguimiento()">
+        <input id="sg-buscar" placeholder="Buscar contacto, folio o texto" style="width:240px;" oninput="renderSeguimiento()">
+      </div>
+      <p class="stat-sub" id="sg-conteo" style="margin:0 0 8px;"></p>
+      <div id="sg-body"></div>
+    </div>
+  </div>
+
   <div class="panel" id="panel-avisos">
     <div class="card">
       <h3>Publicar aviso para embajadores</h3>
@@ -384,20 +427,49 @@
         <div><label>Nombre</label><input id="mr-nombre"></div>
         <div><label>WhatsApp (10 dígitos)</label><input id="mr-wa" inputmode="numeric"></div>
         <div><label>Ofrece el terreno como</label><select id="mr-rol"><option value="propietario">Propietario</option><option value="corredor">Corredor</option><option value="asesor">Asesor inmobiliario</option></select></div>
-        <div><label>Ofrece</label><select id="mr-oferta" onchange="mrAplicar()"><option value="terreno">Un terreno</option><option value="proyecto">Un proyecto ya estructurado</option></select></div>
-        <div><label>Tipo</label><select id="mr-tipo" onchange="mrAplicar()"><option value="agricola">Agrícola</option><option value="industrial">Industrial</option><option value="habitacional">Habitacional</option><option value="turistico">Turístico</option><option value="otro" id="mr-tipo-otro">Otro</option></select></div>
+        <div><label>Ofrece</label><select id="mr-oferta" onchange="mrAplicar()"><option value="terreno">Un terreno</option><option value="proyecto">Un proyecto ya estructurado</option><option value="bodega">Una bodega industrial</option></select></div>
+        <div class="mr-nob"><label>Tipo</label><select id="mr-tipo" onchange="mrAplicar()"><option value="agricola">Agrícola</option><option value="industrial">Industrial</option><option value="habitacional">Habitacional</option><option value="turistico">Turístico</option><option value="otro" id="mr-tipo-otro">Otro</option></select></div>
         <div id="mr-sub-box"><label>Tipo de proyecto</label><select id="mr-sub" onchange="mrAplicar()"></select></div>
         <div id="mr-otro-box"><label>¿Cuál?</label><input id="mr-otro" maxlength="120"></div>
         <div><label>Estado</label><select id="mr-estado"></select></div>
         <div><label>Municipio</label><input id="mr-mun"></div>
-        <div><label>Superficie en</label><select id="mr-supunidad" onchange="mrUnidadSup()"><option value="ha">Hectáreas (ha)</option><option value="m2">Metros cuadrados (m²)</option></select></div>
-        <div><label id="mr-sup-l">Superficie (ha)</label><input id="mr-sup" type="number" min="0" step="any" oninput="mrEquivalencia()"><p class="stat-sub" id="mr-sup-eq" style="margin:4px 0 0;color:var(--brass);"></p></div>
+        <div class="mr-nob"><label>Superficie en</label><select id="mr-supunidad" onchange="mrUnidadSup()"><option value="ha">Hectáreas (ha)</option><option value="m2">Metros cuadrados (m²)</option></select></div>
+        <div class="mr-nob"><label id="mr-sup-l">Superficie (ha)</label><input id="mr-sup" type="number" min="0" step="any" oninput="mrEquivalencia();mrSobreprecio()"><p class="stat-sub" id="mr-sup-eq" style="margin:4px 0 0;color:var(--brass);"></p></div>
         <div id="mr-cult-box"><label>Qué se siembra hoy</label><input id="mr-cult"></div>
-        <div><label>Agua</label><select id="mr-agua"><option value="">Sin dato</option></select></div>
-        <div><label>Agua · si es «Otro», ¿cuál?</label><input id="mr-agua-otro" type="text" maxlength="120"></div>
+        <div class="mr-nob"><label>Agua</label><select id="mr-agua"><option value="">Sin dato</option></select></div>
+        <div class="mr-nob"><label>Agua · si es «Otro», ¿cuál?</label><input id="mr-agua-otro" type="text" maxlength="120"></div>
+        <div class="mr-t" data-t="industrial,turistico"><label>Acceso más cercano</label><select id="mr-acceso"><option value="">Sin dato</option><option value="federal">Carretera federal o autopista</option><option value="estatal">Carretera estatal</option><option value="camino">Camino municipal o de terracería</option><option value="no_se">No sabe</option></select></div>
+        <div class="mr-t" data-t="industrial"><label>Línea eléctrica</label><select id="mr-energia"><option value="">Sin dato</option><option value="en_terreno">En el terreno o colindante</option><option value="menos_1km">A menos de 1 km</option><option value="mas_lejos">Más lejos</option><option value="no_se">No sabe</option></select></div>
+        <div class="mr-t" data-t="habitacional"><label>Distancia a la zona urbana más cercana</label><select id="mr-dist"><option value="">Sin dato</option><option value="colinda">Colinda</option><option value="menos_5km">Menos de 5 km</option><option value="5_15km">De 5 a 15 km</option><option value="mas_15km">Más de 15 km</option><option value="no_se">No sabe</option></select></div>
+        <div class="mr-t" data-t="industrial,habitacional,turistico"><label>Uso de suelo que tiene hoy</label><select id="mr-uso"><option value="">Sin dato</option><option value="industrial">Industrial</option><option value="habitacional">Habitacional</option><option value="comercial_mixto">Comercial o mixto</option><option value="turistico">Turístico</option><option value="agricola">Agrícola</option><option value="no_se">No sabe</option></select></div>
+        <div class="mr-t full" data-t="habitacional"><label>Servicios en el terreno o colindantes</label><div class="mr-checks" id="mr-serv">
+          <label><input type="checkbox" value="agua_potable"> Agua potable</label><label><input type="checkbox" value="drenaje"> Drenaje</label><label><input type="checkbox" value="luz"> Luz</label><label><input type="checkbox" value="ninguno"> Ninguno por ahora</label><label><input type="checkbox" value="no_se"> No sabe</label></div></div>
+        <div class="mr-t full" data-t="turistico"><label>Atractivos cercanos</label><div class="mr-checks" id="mr-atr">
+          <label><input type="checkbox" value="playa_costa"> Playa o costa</label><label><input type="checkbox" value="lago_rio"> Lago, presa o río</label><label><input type="checkbox" value="montana_bosque"> Montaña o bosque</label><label><input type="checkbox" value="pueblo_zona_turistica"> Pueblo o zona turística</label><label><input type="checkbox" value="ninguno"> Ninguno en particular</label><label><input type="checkbox" value="no_se"> No sabe</label></div></div>
+      </div>
+      <div class="grid2 mr-bod" id="mr-bod" style="display:none;">
+        <div><label>¿Dentro de un parque industrial?</label><select id="mr-b-parque"><option value="">Sin dato</option><option value="si">Sí</option><option value="no">No</option></select></div>
+        <div><label>¿Cuál parque?</label><input id="mr-b-parque-n" maxlength="120"></div>
+        <div><label>Superficie construida (m²)</label><input id="mr-b-m2c" inputmode="numeric"></div>
+        <div><label>Superficie del terreno (m²)</label><input id="mr-b-m2t" inputmode="numeric"></div>
+        <div><label>Altura libre (m)</label><input id="mr-b-alt" inputmode="decimal"></div>
+        <div><label>Energía disponible (kVA)</label><input id="mr-b-kva" inputmode="numeric" placeholder="opcional"></div>
+        <div><label>Andenes</label><input id="mr-b-and" inputmode="numeric" placeholder="0 si no tiene"></div>
+        <div><label>Rampas</label><input id="mr-b-ram" inputmode="numeric" placeholder="0 si no tiene"></div>
+        <div><label>Oficinas (m²)</label><input id="mr-b-ofi" inputmode="numeric" placeholder="vacío = no tiene"></div>
+        <div><label>Tipo de industria permitida</label><select id="mr-b-ind"><option value="no_se">No sabe</option><option value="ligera">Ligera</option><option value="mediana">Mediana</option><option value="pesada">Pesada</option></select></div>
+        <div><label>Uso actual</label><select id="mr-b-uso"><option value="desocupada">Desocupada</option><option value="almacen">Almacén</option><option value="manufactura">Manufactura</option><option value="refrigerada">Refrigerada</option><option value="otro">Otro</option></select></div>
+        <div><label>Suministro de agua</label><select id="mr-b-agua"><option value="no_se">No sabe</option><option value="red_municipal">Red municipal</option><option value="pozo">Pozo propio</option><option value="parque">Red del parque industrial</option><option value="pipas">Pipas</option><option value="no_tiene">No tiene</option></select></div>
+        <div><label>Antigüedad de la construcción</label><select id="mr-b-ant"><option value="no_se">No sabe</option><option value="menos_5">Menos de 5 años</option><option value="5_15">De 5 a 15 años</option><option value="mas_15">Más de 15 años</option></select></div>
+        <div><label>Moneda</label><select id="mr-b-mon"><option value="MXN">MXN</option><option value="USD">USD</option></select></div>
+        <div><label>Precio total de venta</label><input id="mr-b-venta" inputmode="numeric" placeholder="vacío = sin definir"></div>
+        <div><label>Renta por m² al mes</label><input id="mr-b-renta" inputmode="decimal" placeholder="vacío = sin definir"></div>
+        <div class="full"><label>Enlace de Google Maps de la bodega</label><input id="mr-b-maps" placeholder="https://maps.app.goo.gl/…"></div>
+      </div>
+      <div class="grid2">
         <div><label>Documentos del terreno</label><select id="mr-reg"><option value="escritura">Con escritura</option><option value="ejidal">Ejidal</option><option value="sucesion">En sucesión</option><option value="no_se">No sabe</option></select></div>
-        <div><label>Disponible para</label><select id="mr-disp" onchange="mrUnidadSup()"><option value="venta">Venta</option><option value="renta">Renta</option><option value="aportacion">Aportación a un proyecto</option><option value="abierto">Abierto a opciones</option></select></div>
-        <div><label id="mr-precio-l">Precio por ha (MXN; renta: por año)</label><input id="mr-precio" inputmode="numeric" placeholder="vacío = sin definir"></div>
+        <div><label>Disponible para</label><select id="mr-disp" onchange="mrUnidadSup()"><option value="venta">Venta</option><option value="renta">Renta</option><option value="aportacion">Aportación a un proyecto</option><option value="abierto">Abierto a opciones</option><option value="ambas" id="mr-disp-ambas">Venta o renta (bodega)</option></select></div>
+        <div class="mr-nob"><label id="mr-precio-l">Precio por ha (MXN; renta: por año)</label><input id="mr-precio" inputmode="numeric" placeholder="vacío = sin definir" oninput="mrSobreprecio()"></div>
       </div>
       <h3 style="margin-top:18px;">Condiciones con Urbakasa</h3>
       <div class="grid2">
@@ -407,15 +479,19 @@
           <option value="comision">Propietario · % de comisión</option>
           <option value="compartir">Corredor · % de comisión compartida</option>
           <option value="sobreprecio">Corredor · sobreprecio</option>
+          <option value="mes_renta">Bodega en renta · un mes de renta (corredor: mitad y mitad)</option>
         </select></div>
+        <div id="mr-venta-box"><label id="mr-venta-l">Precio de venta por ha (MXN)</label><input id="mr-venta" inputmode="numeric" oninput="mrSobreprecio()" placeholder="el que se pide al comprador"></div>
         <div id="mr-com-box"><label>Comisión para Urbakasa (% sobre precio de venta, más IVA)</label><input id="mr-com" inputmode="decimal"></div>
         <div id="mr-pac-box"><label>Comisión pactada del corredor (%)</label><input id="mr-pac" inputmode="decimal"></div>
-        <div id="mr-rep-box"><label>Parte para Urbakasa (% de la comisión)</label><input id="mr-rep" inputmode="decimal" placeholder="50 = mitad y mitad"></div>
+        <div id="mr-rep-box"><label id="mr-rep-l">Parte para Urbakasa (% de la comisión)</label><input id="mr-rep" inputmode="decimal" placeholder="50 = mitad y mitad" oninput="mrSobreprecio()"></div>
       </div>
+      <div id="mr-sp-calc" class="mr-sp-calc" style="display:none;"></div>
       <label class="check-crm"><input type="checkbox" id="mr-aut"> El contacto autorizó presentar el terreno a clientes y en la Selección de Activos</label>
       <div id="mr-alta-box">
-      <label>KMZ del terreno</label>
+      <label>Ubicación del terreno: KMZ o cuadro de construcción</label>
       <select id="mr-principal"><option value="">Ninguno por ahora</option></select>
+      <p class="stat-sub" style="margin:4px 0 0;">El cuadro de construcción (imagen o PDF) debe ser completamente legible, con todas las coordenadas y medidas, porque con él se genera el KMZ del terreno.</p>
       <label>Notas</label>
       <textarea id="mr-notas" placeholder="Ej. Llegó por WhatsApp el 24 oct; corredor con exclusiva"></textarea>
       </div>
@@ -705,7 +781,7 @@ async function loadAll(){
   setTimeout(aptoVigilar, 0);
 }
 
-function todayISO(){ return new Date().toISOString().slice(0,10); }
+function todayISO(){ return new Date().toLocaleDateString('en-CA', { timeZone:'America/Mexico_City' }); }  // fecha de hoy en México (14 dic 2026)
 function monthKey(iso){ return iso.slice(0,7); }
 function fmt(n){ return '$'+Math.round(n).toLocaleString('es-MX'); }
 
@@ -823,6 +899,7 @@ function renderAll(){
   renderPipeline();
   renderCobros();
   renderEmbajadores();
+  renderSeguimiento();
   renderPerfiles();
   renderAvisos();
   renderLeadsWeb();
@@ -1129,6 +1206,42 @@ async function embCorreoGuardar(id){
   const p = perfiles.find(x=>x.id===id); if(p) p.correo_contacto = v.toLowerCase() || null;
   renderEmbajadores();
 }
+// ═════════════ Pestaña «Seguimiento»: todas las notas de los embajadores (14 dic 2026) ═════════════
+function renderSeguimiento(){
+  const body = document.getElementById('sg-body'); if(!body) return;
+  const embs = perfiles.filter(p=>p.rol==='embajador');
+  const selE = document.getElementById('sg-emb'), selS = document.getElementById('sg-est');
+  if(!selE.options.length){
+    selE.innerHTML = '<option value="">Todos</option>' + embs.map(p=>'<option value="'+p.id+'">'+esc(p.nombre||'')+'</option>').join('');
+    selS.innerHTML = '<option value="">Todos</option>' + UKEmb.ESTADOS.map(e=>'<option value="'+e[0]+'">'+e[1]+'</option>').join('');
+  }
+  const fE = selE.value, fS = selS.value, fD = document.getElementById('sg-desde').value, fH = document.getElementById('sg-hasta').value;
+  const q = document.getElementById('sg-buscar').value.trim().toLowerCase();
+  const filas = [];
+  prospectos.filter(c=>c.terreno_id || embs.some(p=>p.id===c.created_by)).forEach(c=>{
+    if(fE && c.created_by!==fE) return;
+    if(fS && c.estado!==fS) return;
+    segNotas(c).forEach(n=>{
+      const f = String(n.fecha||'').slice(0,10);
+      if(fD && f < fD) return; if(fH && f > fH) return;
+      if(q && ![c.nombre, c.terreno_folio, c.terreno_municipio, n.texto].join(' ').toLowerCase().includes(q)) return;
+      filas.push({ c, n, f });
+    });
+  });
+  filas.sort((a,b)=> a.f===b.f ? 0 : (a.f < b.f ? 1 : -1));
+  document.getElementById('sg-conteo').textContent = filas.length + ' nota' + (filas.length===1?'':'s');
+  body.innerHTML = filas.length ? filas.map(({ c, n })=>{
+    const t = c.terreno_id ? terrenos.find(x=>x.id===c.terreno_id) : null;
+    const marca = n.editado_admin ? ' <span class="seg-marca">editada por administración</span>' : '';
+    return '<div class="sg-fila" style="--c:'+UKEmb.estadoColor(c.estado)+'">'+
+      '<div class="sg-meta"><strong>'+esc(segFecha(n.fecha))+'</strong> · '+esc(n.autor_nombre || nombrePerfil(n.autor) || '')+marca+'</div>'+
+      '<div class="sg-cont">'+esc(String(c.nombre||'').split(' · terreno')[0])+
+        (t ? ' · <button class="edit-link" style="display:inline;padding:0;" onclick="sgIr(\''+t.id+'\')">'+esc(t.folio||'')+'</button> '+esc(t.municipio||'') : '')+
+        ' · '+UKEmb.estadoChip(c.estado)+' <span class="stat-sub" style="display:inline;">('+esc(nombrePerfil(c.created_by))+')</span></div>'+
+      '<div class="sg-txt">'+esc(n.texto||'')+'</div></div>';
+  }).join('') : '<p class="empty">No hay notas con estos filtros.</p>';
+}
+function sgIr(id){ document.querySelector('.tab[data-tab="terrenos"]').click(); irATarjeta(id); }
 function renderEmbajadores(){
   const container = document.getElementById('embajadores-body');
   const porEmbajador = {};
@@ -1589,39 +1702,51 @@ function renderTerrenos(){
     const etapaSel = '<select onchange="updateEtapaTerreno(\''+t.id+'\', this.value)">'+
       TR_ETAPAS.map(e=>'<option'+(e===t.etapa?' selected':'')+'>'+esc(e)+'</option>').join('')+'</select>';
 
+    const condTxt = (t.esquema ? 'Condiciones: '+esc(trCondiciones(t)) : '<span style="color:var(--rust)">Condiciones con Urbakasa pendientes'+esc(trPendienteMotivo(t))+'</span>')+
+      ' · '+(t.autoriza_presentacion ? 'autorizó presentarlo' : '<span style="color:var(--rust)">sin autorización de presentación</span>');
+    const rc = requerimientosQueCumple(t);
+    const g = (titulo, html)=> html ? '<div class="trc-grp"><span class="trc-grp-t">'+titulo+'</span>'+html+'</div>' : '';
     div.innerHTML =
-      '<p style="margin:0 0 2px;">'+linea1+'</p>'+
-      '<p style="margin:0;">'+linea2+'</p>'+
-      '<p style="margin:6px 0 2px;"><strong>'+esc(t.nombre)+'</strong> — '+esc(trLabel('rol',t.rol))+(waLink?' · '+waLink:'')+'</p>'+lineaGrupo+
-      '<p class="stat-sub" style="margin:2px 0;color:var(--ink);">'+esc(trOfertaTipo(t))+'</p>'+
-      '<p class="stat-sub" style="margin:2px 0;">'+base+'</p>'+
-      (trSupDudosa(t) ? '<p class="stat-sub" style="margin:2px 0;color:var(--rust);">Revisar: '+esc(trSupDudosa(t))+' Corrígelo en «editar datos» (unidad ha | m²).</p>' : '')+
-      (precioTxt ? '<p class="stat-sub" style="margin:2px 0;color:var(--brass);">'+precioTxt+'</p>' : '')+
-      '<p class="stat-sub" style="margin:2px 0;">'+(t.esquema ? 'Condiciones: '+esc(trCondiciones(t)) : '<span style="color:var(--rust)">Condiciones con Urbakasa pendientes'+esc(trPendienteMotivo(t))+'</span>')+
-        ' · '+(t.autoriza_presentacion ? 'autorizó presentarlo' : '<span style="color:var(--rust)">sin autorización de presentación</span>')+'</p>'+
-      (detalle ? '<p class="stat-sub" style="margin:2px 0;">'+detalle+'</p>' : '')+
-      embEstadoHTML(t)+aptoTarjetaHTML(t)+vocTarjetaHTML(t)+ubTarjetaHTML(t)+
-      (function(){ const rc = requerimientosQueCumple(t); return '<details class="conv"><summary>requerimientos que cumple ('+rc.length+')</summary>'+cruceHTML(rc,'requerimientos')+'</details>'; })()+
-      pqResumenRegistro('terreno', t.id)+
-      ((Array.isArray(t.archivos) && t.archivos.length) ? '<p class="stat-sub" style="margin:4px 0 0;">Archivos: '+t.archivos.map((a,i)=>'<button class="edit-link" style="display:inline;padding:0;" onclick="bajarAdjunto(\''+t.id+'\','+i+')">'+esc(a.nombre)+'</button>').join(' · ')+'</p>' : '')+
-      (t.conversacion ? '<details class="conv"><summary>ver conversación de WhatsApp</summary><pre>'+esc(t.conversacion)+'</pre></details>' : '')+
-      '<div id="tr-notas-'+t.id+'"><p class="stat-sub" style="margin:4px 0 0;">'+(t.notas ? 'Notas: '+esc(t.notas) : '<em>Sin notas</em>')+'</p></div>'+
-      '<div class="tr-acciones">'+etapaSel+
-        '<button class="edit-link" id="tr-emb-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', \'emb\')">mensaje del embajador</button>'+
-        '<button class="edit-link" id="tr-ficha-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', true)">solo ficha</button>'+
-        (trArchivoTipo(t)==='kmz' ? '<button class="edit-link tr-copiar" onclick="verMapa(\''+t.id+'\')">ver en mapa</button>' : '')+
-        (aptoElegible(t) && !t.apto_estado ? '<button class="edit-link tr-copiar" id="tr-apto-'+t.id+'" onclick="aptoGenerar(\''+t.id+'\')">generar Terreno apto</button>' : '')+
-        (trArchivoTipo(t)==='cuadro' ? '<button class="edit-link tr-copiar" onclick="verCuadro(\''+t.id+'\')">ver cuadro</button>' : '')+kmz+
-        ((trArchivoTipo(t)==='kmz' || t.maps_url) ? '<button class="edit-link tr-copiar" id="tr-voc-'+t.id+'" onclick="calcularUbicacionTerreno(\''+t.id+'\')">'+(t.ubicacion_calculada_at || t.datos_vocacion ? 'recalcular ubicación' : 'calcular ubicación')+'</button>' : '')+
-        (t.kmz_path && t.maps_url ? mapsLink : '')+
-        (esBodega(t) ? '' : '<button class="edit-link" onclick="editarTerreno(\''+t.id+'\')">editar datos</button>')+
-        '<button class="edit-link tr-copiar" id="tr-todo-'+t.id+'" onclick="descargarTodo(\''+t.id+'\')">ZIP para inventario (todo)</button>'+
-        '<button class="edit-link" onclick="elegirAdjuntos(\''+t.id+'\')">agregar archivos</button>'+
-        '<button class="edit-link" onclick="startEditNotasTerreno(\''+t.id+'\')">'+(t.notas?'editar notas':'agregar notas')+'</button>'+
-        (t.en_pipeline ? '' : '<button class="edit-link" onclick="agregarTerrenoAPipeline(\''+t.id+'\')">agregar a pipeline</button>')+
-        '<button class="edit-link" onclick="pqAbrir(\'terreno\',\''+t.id+'\')">registrar pregunta</button>'+
-        embAsignacionHTML(t)+
-        '<button class="del" onclick="deleteTerreno(\''+t.id+'\')">eliminar</button>'+
+      '<div class="trc-head"><p style="margin:0 0 2px;">'+linea1+'</p><p style="margin:0;">'+linea2+'</p></div>'+
+      '<div class="trc-cols">'+
+        '<div class="trc-col"><p class="trc-h">Contacto y terreno</p>'+
+          '<p style="margin:0 0 2px;"><strong>'+esc(t.nombre)+'</strong> — '+esc(trLabel('rol',t.rol))+(waLink?' · '+waLink:'')+'</p>'+lineaGrupo+
+          '<p class="stat-sub" style="margin:2px 0;color:var(--ink);">'+esc(trOfertaTipo(t))+'</p>'+
+          '<p class="stat-sub" style="margin:2px 0;">'+base+'</p>'+
+          (trSupDudosa(t) ? '<p class="stat-sub" style="margin:2px 0;color:var(--rust);">Revisar: '+esc(trSupDudosa(t))+' Corrígelo en «editar datos» (unidad ha | m²).</p>' : '')+
+          (precioTxt ? '<p class="stat-sub" style="margin:2px 0;color:var(--brass);">'+precioTxt+'</p>' : '')+
+          '<p class="stat-sub" style="margin:2px 0;">'+condTxt+'</p>'+
+          (detalle ? '<p class="stat-sub" style="margin:2px 0;">'+detalle+'</p>' : '')+
+          ((Array.isArray(t.archivos) && t.archivos.length) ? '<p class="stat-sub" style="margin:6px 0 0;">Archivos: '+t.archivos.map((a,i)=>'<button class="edit-link" style="display:inline;padding:0;" onclick="bajarAdjunto(\''+t.id+'\','+i+')">'+esc(a.nombre)+'</button>').join(' · ')+'</p>' : '')+
+          (t.conversacion ? '<details class="conv"><summary>ver conversación de WhatsApp</summary><pre>'+esc(t.conversacion)+'</pre></details>' : '')+
+          '<div id="tr-notas-'+t.id+'"><p class="stat-sub" style="margin:6px 0 0;">'+(t.notas ? 'Notas internas: '+esc(t.notas) : '<em>Sin notas internas</em>')+'</p></div>'+
+        '</div>'+
+        '<div class="trc-col"><p class="trc-h">Avance</p>'+
+          (embEstadoHTML(t) || '<p class="stat-sub" style="margin:0 0 4px;"><em>Sin embajador asignado.</em></p>')+aptoTarjetaHTML(t)+vocTarjetaHTML(t)+ubTarjetaHTML(t)+
+          '<details class="conv"><summary>requerimientos que cumple ('+rc.length+')</summary>'+cruceHTML(rc,'requerimientos')+'</details>'+
+          pqResumenRegistro('terreno', t.id)+
+        '</div>'+
+      '</div>'+
+      '<div class="trc-acc">'+
+        g('Etapa', etapaSel)+
+        g('Documentos',
+          '<button class="edit-link tr-copiar" id="tr-todo-'+t.id+'" onclick="descargarTodo(\''+t.id+'\')">ZIP para inventario</button>'+
+          '<button class="edit-link" id="tr-ficha-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', true)">solo ficha</button>'+
+          '<button class="edit-link" id="tr-emb-'+t.id+'" onclick="copiarFicha(\''+t.id+'\', \'emb\')">mensaje del embajador</button>'+
+          (aptoElegible(t) && !t.apto_estado ? '<button class="edit-link tr-copiar" id="tr-apto-'+t.id+'" onclick="aptoGenerar(\''+t.id+'\')">generar Terreno apto</button>' : '')+
+          (trArchivoTipo(t)==='cuadro' ? '<button class="edit-link tr-copiar" onclick="verCuadro(\''+t.id+'\')">ver cuadro</button>' : '')+kmz)+
+        g('Ubicación',
+          (trArchivoTipo(t)==='kmz' ? '<button class="edit-link tr-copiar" onclick="verMapa(\''+t.id+'\')">ver en mapa</button>' : '')+
+          ((trArchivoTipo(t)==='kmz' || t.maps_url) ? '<button class="edit-link tr-copiar" id="tr-voc-'+t.id+'" onclick="calcularUbicacionTerreno(\''+t.id+'\')">'+(t.ubicacion_calculada_at || t.datos_vocacion ? 'recalcular ubicación' : 'calcular ubicación')+'</button>' : '')+
+          (t.kmz_path && t.maps_url ? mapsLink : ''))+
+        g('Gestión',
+          (esBodega(t) ? '' : '<button class="edit-link" onclick="editarTerreno(\''+t.id+'\')">editar datos</button>')+
+          '<button class="edit-link" onclick="elegirAdjuntos(\''+t.id+'\')">agregar archivos</button>'+
+          '<button class="edit-link" onclick="startEditNotasTerreno(\''+t.id+'\')">'+(t.notas?'editar notas':'agregar notas')+'</button>'+
+          (t.en_pipeline ? '' : '<button class="edit-link" onclick="agregarTerrenoAPipeline(\''+t.id+'\')">agregar a pipeline</button>')+
+          '<button class="edit-link" onclick="pqAbrir(\'terreno\',\''+t.id+'\')">registrar pregunta</button>'+
+          embAsignacionHTML(t)+
+          '<button class="del" onclick="deleteTerreno(\''+t.id+'\')">eliminar</button>')+
       '</div><div id="apto-box-'+t.id+'"></div><div id="pq-form-terreno-'+t.id+'"></div>';
     body.appendChild(div);
   });
@@ -1741,12 +1866,23 @@ function trCondiciones(t){
   const c = trCondicionesBase(t);
   return c ? c + renta : '';
 }
+// Sobreprecio en monto (14 dic 2026): precio base (precio_ha) y precio de venta (precio_venta_ha); la diferencia se reparte
+function trSobreprecioTxt(t){
+  if(!t.precio_ha || !t.precio_venta_ha) return '';
+  const m2 = trM2(t), div = m2 ? 10000*(t.disponibilidad==='renta' ? 12 : 1) : 1, u = m2 ? 'm²' : 'ha';
+  const base = Number(t.precio_ha)/div, venta = Number(t.precio_venta_ha)/div, dif = venta - base;
+  if(!(dif > 0)) return '';
+  const cant = t.superficie_ha ? (m2 ? Number(t.superficie_ha)*10000 : Number(t.superficie_ha)) : null, tot = cant ? dif*cant : null;
+  const rep = t.esquema==='sobreprecio' ? (Number(t.reparto_pct) || 50) : 100;
+  return ' · precio base '+fmt(base)+' por '+u+', precio de venta '+fmt(venta)+' por '+u+' · monto a repartir '+fmt(dif)+' por '+u+(tot ? ' ('+fmt(tot)+' en total)' : '')+
+    (t.esquema==='sobreprecio' ? ' · Urbakasa '+rep+'% = '+fmt((tot||dif)*rep/100)+', asesor '+(100-rep)+'% = '+fmt((tot||dif)*(100-rep)/100)+(tot ? '' : ' por '+u) : '');
+}
 function trCondicionesBase(t){
   if(t.esquema==='mes_renta') return (t.rol==='propietario' ? 'Renta: un mes de renta para Urbakasa, más IVA' : 'Renta: comisión compartida mitad y mitad (50/50), más IVA');
-  if(t.esquema==='precio_neto') return 'Sobreprecio: la diferencia entre el precio del propietario (antes de sus impuestos) y el precio de venta es para Urbakasa, con factura';
+  if(t.esquema==='precio_neto') return 'Sobreprecio: la diferencia entre el precio del propietario (antes de sus impuestos) y el precio de venta es para Urbakasa, con factura' + trSobreprecioTxt(t);
   if(t.esquema==='comision') return '% de comisión: ' + (t.comision_pct ? pctTxt(t.comision_pct) : '—') + ' sobre el precio de venta, más IVA';
   if(t.esquema==='compartir') return 'Comisión pactada con el propietario: ' + (t.comision_pactada_pct ? pctTxt(t.comision_pactada_pct) : '—') + ' · se comparte con Urbakasa ' + (Number(t.reparto_pct)===50 ? 'mitad y mitad (50/50)' : (t.reparto_pct ? pctTxt(t.reparto_pct) + ' de esa comisión' : '—')) + ', más IVA';
-  if(t.esquema==='sobreprecio') return 'Sobreprecio: la diferencia entre el precio del lado vendedor (antes de impuestos del propietario) y el precio de venta es para Urbakasa, con factura · comisión pactada con el propietario: ' + (t.comision_pactada_pct ? pctTxt(t.comision_pactada_pct) : '—');
+  if(t.esquema==='sobreprecio') return 'Sobreprecio: la diferencia entre el precio del lado vendedor (antes de impuestos del propietario) y el precio de venta se reparte ' + (Number(t.reparto_pct)===50 || !t.reparto_pct ? 'mitad y mitad (50/50)' : pctTxt(t.reparto_pct)+' para Urbakasa') + ', con factura · comisión pactada con el propietario: ' + (t.comision_pactada_pct ? pctTxt(t.comision_pactada_pct) : '—') + trSobreprecioTxt(t);
   return '';
 }
 function trCondCorto(t){
@@ -1787,7 +1923,7 @@ function faltantesTerreno(t){
       : 'Tu autorización para presentar la bodega a nuestros clientes y en nuestra Selección de Activos (urbakasa.com/activos), sin publicar tus datos de contacto ni la ubicación exacta.');
     return f;
   }
-  if(trArchivoTipo(t)!=='kmz' && !t.maps_url) f.push('El KMZ del terreno (los planos y el cuadro de construcción no nos sirven para ubicarlo).');
+  if(!['kmz','cuadro'].includes(trArchivoTipo(t)) && !t.maps_url) f.push('El KMZ del terreno o su cuadro de construcción. El cuadro debe ser completamente legible (todas las coordenadas y medidas), porque con él generamos el KMZ.');
   if(!t.superficie_ha) f.push(trM2(t) ? 'La superficie en m².' : 'La superficie en hectáreas.');
   if(!t.precio_ha && t.precio_definido!==false) f.push(trM2(t) ? (t.disponibilidad==='renta' ? 'La renta por m² al mes.' : 'El precio por m².') : (t.disponibilidad==='renta' ? 'La renta por hectárea al año.' : 'El precio por hectárea.'));
   if(!t.agua && ['agricola','industrial','turistico'].includes(t.tipo)) f.push('De dónde obtiene el agua (pozo con o sin concesión, pozo artesiano o artesanal, noria, acuerdo con un vecino, canal, río, presa, reservorio o temporal).');
@@ -1890,7 +2026,7 @@ function mensajeEmbajadora(t, nombreEmb){
     'Hola' + (nom ? ' '+nom : ''),
     'Te saluda ' + quien + ', del equipo de Urbakasa.', '',
     (as ? 'Revisamos ' + elCosa(t) + ' de tu cliente' : 'Revisamos tu ' + cosa) + lugar + ' y ya está disponible para '+lo+' a nuestros clientes.', '',
-    'También queremos ponerte a disposición una opción para agilizar la venta: el Dictamen de Viabilidad Territorial. Es el análisis que piden desarrolladores, fondos de inversión y empresas en expansión antes de hacer una oferta; con él evalúan la compra más rápido y con más confianza.', '',
+    'También queremos ponerte a disposición una opción para agilizar la venta: el Dictamen de Viabilidad Territorial. Es el análisis que piden los compradores antes de hacer una oferta: con él '+(as ? 'tu cliente decide' : 'decides')+' con certeza, el comprador lo verifica y avanzan más rápido a la firma.', '',
     as ? 'Te comparto tres documentos:\n• El análisis donde verificamos que ' + elCosa(t) + ' es ' + apto + ' para el Dictamen.\n• Una presentación para ti.\n• Otra para tu cliente, para que se la puedas compartir.'
        : 'Te comparto dos documentos:\n• El análisis donde verificamos que tu ' + cosa + ' es ' + apto + ' para el Dictamen.\n• Una presentación para que conozcas cómo funciona.', '',
     'Es opcional. Por favor léelo con calma y cuéntame qué preguntas te surgen.'
@@ -2024,7 +2160,9 @@ function mrUnidadSup(){
   mrEquivalencia();
   const m2 = document.getElementById('mr-supunidad').value==='m2', renta = document.getElementById('mr-disp').value==='renta';
   document.getElementById('mr-sup-l').textContent = m2 ? 'Superficie (m²)' : 'Superficie (ha)';
-  document.getElementById('mr-precio-l').textContent = m2 ? (renta ? 'Renta por m² al mes (MXN)' : 'Precio por m² (MXN)') : (renta ? 'Renta por ha al año (MXN)' : 'Precio por ha (MXN)');
+  const sp = document.getElementById('mr-precio-l').dataset.sp==='1';
+  document.getElementById('mr-precio-l').textContent = sp ? 'Precio base por '+(m2?'m²':'ha')+' (MXN, lo que recibe el propietario)' : (m2 ? (renta ? 'Renta por m² al mes (MXN)' : 'Precio por m² (MXN)') : (renta ? 'Renta por ha al año (MXN)' : 'Precio por ha (MXN)'));
+  if(typeof mrSobreprecio==='function') mrSobreprecio();
 }
 // Lo capturado en el formulario, convertido a hectáreas para guardar
 function mrSupHa(){ const n = parseFloat(document.getElementById('mr-sup').value); if(isNaN(n) || n<=0) return null; return document.getElementById('mr-supunidad').value==='m2' ? Math.round(n)/10000 : n; }
@@ -2067,7 +2205,11 @@ function editarTerreno(id){
   set('mr-estado',t.estado); set('mr-mun',t.municipio); set('mr-sup', t.superficie_ha ? (trM2(t) ? Math.round(Number(t.superficie_ha)*10000) : t.superficie_ha) : ''); set('mr-cult',t.cultivo);
   set('mr-agua',t.agua||''); set('mr-agua-otro',t.agua_otro||''); set('mr-reg',t.regimen||'no_se'); set('mr-disp',t.disponibilidad||'venta');
   set('mr-precio', t.precio_ha ? trPrecioVal(t).toLocaleString('es-MX') : ''); mrUnidadSup();
+  set('mr-acceso', t.acceso||''); set('mr-energia', t.energia||''); set('mr-dist', t.distancia_urbana||''); set('mr-uso', t.uso_suelo||'');
+  document.querySelectorAll('#mr-serv input').forEach(i=>{ i.checked = (t.servicios||[]).includes(i.value); });
+  document.querySelectorAll('#mr-atr input').forEach(i=>{ i.checked = (t.atractivos||[]).includes(i.value); });
   set('mr-esquema', t.esquema||''); set('mr-com', t.comision_pct); set('mr-pac', t.comision_pactada_pct); set('mr-rep', t.reparto_pct);
+  set('mr-venta', t.precio_venta_ha ? (trM2(t) ? Math.round(Number(t.precio_venta_ha)/10000/(t.disponibilidad==='renta'?12:1)*100)/100 : Number(t.precio_venta_ha)).toLocaleString('es-MX') : '');
   document.getElementById('mr-aut').checked = !!t.autoriza_presentacion; mrCondiciones();
   document.getElementById('mr-card').scrollIntoView({ behavior:'smooth', block:'start' });
 }
@@ -2095,6 +2237,8 @@ async function guardarEdicion(){
     nombre: v('mr-nombre'), whatsapp: wa, rol: v('mr-rol'), oferta: v('mr-oferta'), tipo: tp,
     proyecto_sub: proy && MR_SUBS[tp] ? v('mr-sub') : null, proyecto_otro: otroVisible ? v('mr-otro') : null,
     estado: v('mr-estado'), municipio: v('mr-mun'), superficie_ha: mrSupHa(), sup_unidad: v('mr-supunidad')==='m2' ? 'm2' : 'ha',
+    acceso: v('mr-acceso') || null, energia: v('mr-energia') || null, distancia_urbana: v('mr-dist') || null, uso_suelo: v('mr-uso') || null,
+    servicios: mrChecks('mr-serv'), atractivos: mrChecks('mr-atr'),
     cultivo: tp==='agricola' ? (v('mr-cult') || null) : null, agua: v('mr-agua') || null, agua_otro: v('mr-agua')==='otro' ? (v('mr-agua-otro') || null) : null,
     regimen: v('mr-reg'), disponibilidad: v('mr-disp'),
     precio_ha: mrPrecioHa(precio),
@@ -2130,9 +2274,13 @@ function mrCondiciones(){
   const e = document.getElementById('mr-esquema').value;
   document.getElementById('mr-com-box').style.display = e==='comision' ? 'block' : 'none';
   document.getElementById('mr-pac-box').style.display = (e==='compartir' || e==='sobreprecio') ? 'block' : 'none';
-  document.getElementById('mr-rep-box').style.display = e==='compartir' ? 'block' : 'none';
-  if(e==='compartir' && !document.getElementById('mr-rep').value) document.getElementById('mr-rep').value = '50';
+  document.getElementById('mr-rep-box').style.display = (e==='compartir' || e==='sobreprecio') ? 'block' : 'none';
+  document.getElementById('mr-rep-l').textContent = e==='sobreprecio' ? 'Parte del sobreprecio para Urbakasa (%)' : 'Parte para Urbakasa (% de la comisión)';
+  if((e==='compartir' || e==='sobreprecio') && !document.getElementById('mr-rep').value) document.getElementById('mr-rep').value = '50';
+  document.getElementById('mr-precio-l').dataset.sp = (e==='precio_neto' || e==='sobreprecio') ? '1' : '';
+  mrUnidadSup();
 }
+function mrChecks(id){ const v = [...document.querySelectorAll('#'+id+' input:checked')].map(i=>i.value); return v.length ? v : null; }
 function mrPct(id){ const n = parseFloat(String(document.getElementById(id).value||'').replace(',', '.').replace(/[^\d.]/g,'')); return isNaN(n) || n<=0 ? null : Math.min(n,100); }
 function mrCondValores(){
   const e = document.getElementById('mr-esquema').value || null;
@@ -2140,7 +2288,8 @@ function mrCondValores(){
     esquema: e,
     comision_pct: e==='comision' ? mrPct('mr-com') : null,
     comision_pactada_pct: (e==='compartir' || e==='sobreprecio') ? mrPct('mr-pac') : null,
-    reparto_pct: e==='compartir' ? mrPct('mr-rep') : null,
+    reparto_pct: (e==='compartir' || e==='sobreprecio') ? mrPct('mr-rep') : null,
+    precio_venta_ha: (e==='precio_neto' || e==='sobreprecio') ? mrPrecioHa(parseInt(String(document.getElementById('mr-venta').value).replace(/\D/g,''),10)) : null,
     autoriza_presentacion: document.getElementById('mr-aut').checked
   };
 }
@@ -2157,7 +2306,36 @@ function mrAplicar(){
   if(subs && [...subSel.options].some(o=>o.value===prev)) subSel.value = prev;
   document.getElementById('mr-sub-box').style.display = subs ? 'block' : 'none';
   document.getElementById('mr-otro-box').style.display = (proy && (t==='otro' || subSel.value==='otro')) ? 'block' : 'none';
-  document.getElementById('mr-cult-box').style.display = t==='agricola' ? 'block' : 'none';
+  const bodega = document.getElementById('mr-oferta').value==='bodega';
+  document.getElementById('mr-cult-box').style.display = (t==='agricola' && !bodega) ? 'block' : 'none';
+  document.querySelectorAll('#mr-card .mr-t').forEach(el=>{ el.style.display = (!bodega && el.dataset.t.split(',').includes(t)) ? '' : 'none'; });
+  document.querySelectorAll('#mr-card .mr-nob').forEach(el=>{ el.style.display = bodega ? 'none' : ''; });
+  document.getElementById('mr-bod').style.display = bodega ? 'grid' : 'none';
+  if(bodega){ document.getElementById('mr-sub-box').style.display = 'none'; document.getElementById('mr-otro-box').style.display = 'none'; }
+  document.getElementById('mr-disp-ambas').disabled = !bodega;
+  if(!bodega && document.getElementById('mr-disp').value==='ambas') document.getElementById('mr-disp').value = 'venta';
+  mrSobreprecio();
+}
+// ── Sobreprecio en monto (14 dic 2026): precio base + precio de venta → diferencia a repartir ──
+function mrNum(id){ const n = parseFloat(String(document.getElementById(id).value||'').replace(/[^\d.]/g,'')); return isNaN(n) ? null : n; }
+function mrSobreprecio(){
+  const e = document.getElementById('mr-esquema').value, box = document.getElementById('mr-sp-calc');
+  const sp = (e==='precio_neto' || e==='sobreprecio') && document.getElementById('mr-oferta').value!=='bodega';
+  const m2 = document.getElementById('mr-supunidad').value==='m2', u = m2 ? 'm²' : 'ha';
+  document.getElementById('mr-venta-box').style.display = sp ? 'block' : 'none';
+  document.getElementById('mr-venta-l').textContent = 'Precio de venta por '+u+' (MXN)';
+  if(!sp){ box.style.display = 'none'; return; }
+  const base = parseInt(String(document.getElementById('mr-precio').value).replace(/\D/g,''),10) || 0, venta = parseInt(String(document.getElementById('mr-venta').value).replace(/\D/g,''),10) || 0;
+  const sup = parseFloat(document.getElementById('mr-sup').value) || 0, dif = venta - base;
+  if(!base || !venta){ box.style.display = 'block'; box.innerHTML = 'Escribe el <strong>precio base</strong> (arriba) y el <strong>precio de venta</strong>: la diferencia es el monto a repartir.'; return; }
+  if(dif <= 0){ box.style.display = 'block'; box.innerHTML = '<span style="color:var(--rust)">El precio de venta debe ser mayor que el precio base.</span>'; return; }
+  const tot = sup > 0 ? dif*sup : null, rep = e==='sobreprecio' ? (mrNum('mr-rep') || 50) : 100;
+  const money = n=>'$'+Math.round(n).toLocaleString('es-MX');
+  box.style.display = 'block';
+  box.innerHTML = 'Monto a repartir: <strong>'+money(dif)+' por '+u+'</strong>'+(tot ? ' · <strong>'+money(tot)+' en total</strong> ('+sup.toLocaleString('es-MX')+' '+u+')' : '')+
+    (e==='sobreprecio'
+      ? '<br>Reparto: Urbakasa '+rep+'% = '+money((tot||dif)*rep/100)+(tot?'':' por '+u)+' · asesor '+(100-rep)+'% = '+money((tot||dif)*(100-rep)/100)+(tot?'':' por '+u)
+      : '<br>Todo el sobreprecio es para Urbakasa, con factura.');
 }
 // ───────── Lector de conversaciones (texto → casillas) ─────────
 // ───────── Lector de conversaciones de WhatsApp → casillas del registro ─────────
@@ -2455,7 +2633,8 @@ function mrPintarArchivos(){
   const box = document.getElementById('mr-files-list');
   box.innerHTML = mrArchivos.map((a,i)=>'<div class="mr-file"><span>'+esc(a.file.name)+' <span class="lect">· '+Math.max(1,Math.round(a.file.size/1024))+' KB'+(a.lectura?' · '+esc(a.lectura):'')+(a.file.size>10*1024*1024?' · pesa más de 10 MB, no se podrá guardar':'')+'</span></span><button class="del" onclick="mrQuitarArchivo('+i+')">quitar</button></div>').join('');
   const sel = document.getElementById('mr-principal'), prev = sel.value;
-  sel.innerHTML = '<option value="">Ninguno por ahora</option>' + mrArchivos.map((a,i)=> a.clase==='kmz' ? '<option value="'+i+'">'+esc(a.file.name)+' (KMZ)</option>' : '').join('');
+  const esCuadro = a=>/\.(pdf|jpe?g|png|heic|heif|webp)$/i.test(a.file.name);
+  sel.innerHTML = '<option value="">Ninguno por ahora</option>' + mrArchivos.map((a,i)=> a.clase==='kmz' ? '<option value="'+i+'">'+esc(a.file.name)+' (KMZ)</option>' : (esCuadro(a) ? '<option value="'+i+'">'+esc(a.file.name)+' (cuadro de construcción)</option>' : '')).join('');
   if(prev!=='' && [...sel.options].some(o=>o.value===prev)) sel.value = prev;
   else { const k = mrArchivos.findIndex(a=>a.clase==='kmz'); sel.value = k>=0 ? String(k) : ''; }
 }
@@ -2587,14 +2766,30 @@ async function guardarRegistroManual(){
     id: id, nombre: v('mr-nombre'), whatsapp: wa, rol: v('mr-rol'), oferta: v('mr-oferta'), tipo: t,
     proyecto_sub: sub, proyecto_otro: otroVisible ? v('mr-otro') : null,
     estado: v('mr-estado'), municipio: v('mr-mun'), superficie_ha: mrSupHa(), sup_unidad: v('mr-supunidad')==='m2' ? 'm2' : 'ha',
+    acceso: v('mr-acceso') || null, energia: v('mr-energia') || null, distancia_urbana: v('mr-dist') || null, uso_suelo: v('mr-uso') || null,
+    servicios: mrChecks('mr-serv'), atractivos: mrChecks('mr-atr'),
     cultivo: t==='agricola' ? v('mr-cult') : null, agua: v('mr-agua') || null, agua_otro: v('mr-agua')==='otro' ? (v('mr-agua-otro') || null) : null,
     regimen: v('mr-reg'), disponibilidad: v('mr-disp'),
     precio_ha: mrPrecioHa(precio), precio_definido: precio > 0,
-    archivo_tipo: (principal && principal.tipo==='kmz') ? 'kmz' : null, kmz_path: (principal && principal.tipo==='kmz') ? principal.path : null,
+    archivo_tipo: principal ? (principal.tipo==='kmz' ? 'kmz' : 'cuadro') : null, kmz_path: principal ? principal.path : null,
+    acceso: v('mr-acceso') || null, energia: v('mr-energia') || null, distancia_urbana: v('mr-dist') || null, uso_suelo: v('mr-uso') || null,
+    servicios: mrChecks('mr-serv'), atractivos: mrChecks('mr-atr'),
     archivos: adjuntos, conversacion: document.getElementById('mr-texto').value.trim() || null,
     notas: v('mr-notas') || null, origen: 'whatsapp'
   };
   Object.assign(p, mrCondValores());
+  if(p.oferta==='bodega'){
+    const ent = id=>{ const d = String(document.getElementById(id).value||'').replace(/\D/g,''); return d ? parseInt(d,10) : null; };
+    const ofi = ent('mr-b-ofi');
+    p.tipo = 'industrial'; p.superficie_ha = null; p.precio_ha = null; p.sup_unidad = null; p.agua = null;
+    p.maps_url = v('mr-b-maps') || null;
+    p.bodega = { m2_construidos: ent('mr-b-m2c'), m2_terreno: ent('mr-b-m2t'), altura_m: mrNum('mr-b-alt'), andenes: ent('mr-b-and') || 0, rampas: ent('mr-b-ram') || 0,
+      kva: ent('mr-b-kva'), agua: v('mr-b-agua'), oficinas_m2: ofi, sin_oficinas: !ofi, en_parque: v('mr-b-parque')==='si', parque_nombre: v('mr-b-parque-n') || null,
+      industria: v('mr-b-ind'), uso_actual: v('mr-b-uso'), antiguedad: v('mr-b-ant'), precio_venta: ent('mr-b-venta'), renta_m2_mes: mrNum('mr-b-renta'), moneda: v('mr-b-mon') || 'MXN',
+      condicion_renta: ['renta','ambas'].includes(p.disponibilidad) ? (p.rol==='propietario' ? 'mes_renta' : 'mitad_comision') : null };
+    p.precio_definido = !!(p.bodega.precio_venta || p.bodega.renta_m2_mes);
+    p.archivo_tipo = principal ? p.archivo_tipo : null;
+  }
   const { data, error } = await client.rpc('registrar_terreno_admin', { p });
   btn.disabled = false; btn.textContent = 'Registrar y asignar folio';
   if(error){
@@ -2602,7 +2797,10 @@ async function guardarRegistroManual(){
     msg.textContent = 'No se pudo registrar: '+error.message+' (revisa que ya corriste el SQL v2.2 del CRM).';
     return;
   }
-  ['mr-texto','mr-nombre','mr-wa','mr-otro','mr-mun','mr-sup','mr-cult','mr-agua-otro','mr-precio','mr-notas','mr-esquema','mr-com','mr-pac','mr-rep'].forEach(x=>document.getElementById(x).value='');
+  ['mr-texto','mr-nombre','mr-wa','mr-otro','mr-mun','mr-sup','mr-cult','mr-agua-otro','mr-precio','mr-notas','mr-esquema','mr-com','mr-pac','mr-rep','mr-venta','mr-acceso','mr-energia','mr-dist','mr-uso',
+   'mr-b-parque','mr-b-parque-n','mr-b-m2c','mr-b-m2t','mr-b-alt','mr-b-kva','mr-b-and','mr-b-ram','mr-b-ofi','mr-b-venta','mr-b-renta','mr-b-maps'].forEach(x=>document.getElementById(x).value='');
+  document.querySelectorAll('#mr-serv input,#mr-atr input').forEach(i=>i.checked=false);
+  document.getElementById('mr-oferta').value = 'terreno'; mrAplicar();
   document.getElementById('mr-supunidad').value = 'ha'; mrUnidadSup();
   document.getElementById('mr-aut').checked = false; mrCondiciones();
   document.querySelectorAll('#mr-card .auto').forEach(e=>e.classList.remove('auto'));
@@ -3977,9 +4175,14 @@ function embajadores(){ return perfiles.filter(p=>p.rol==='embajador'); }
 function embAsignaciones(t){ return prospectos.filter(c=>c.terreno_id===t.id); }
 function embEstadoHTML(t){
   const as = embAsignaciones(t); if(!as.length) return '';
-  return as.map(c=>'<p class="stat-sub" style="margin:4px 0 0;color:var(--moss);">Asignado a '+esc(nombrePerfil(c.created_by))+' · '+UKEmb.estadoChip(c.estado)+
-    UKEmb.alertasDe(c).map(a=>' <span style="color:var(--rust)">· '+esc(a.txt)+'</span>').join('')+
-    (c.estado==='venta' && c.monto ? ' · '+fmt(c.monto) : '')+'</p>'+segPanelHTML(c, 'tr')).join('');
+  return as.map(c=>{
+    const notas = segNotas(c), ult = notas[notas.length-1];
+    return '<p class="stat-sub" style="margin:4px 0 0;color:var(--moss);">Asignado a '+esc(nombrePerfil(c.created_by))+' · '+UKEmb.estadoChip(c.estado)+
+      UKEmb.alertasDe(c).map(a=>' <span style="color:var(--rust)">· '+esc(a.txt)+'</span>').join('')+
+      (c.estado==='venta' && c.monto ? ' · '+fmt(c.monto) : '')+'</p>'+
+      (ult ? '<div class="tr-ultnota"><span class="seg-meta">Última nota · '+esc(segFecha(ult.fecha))+' · '+esc(ult.autor_nombre || nombrePerfil(ult.autor) || '')+'</span><div style="white-space:pre-wrap;">'+esc(ult.texto||'')+'</div></div>' : '<p class="stat-sub" style="margin:4px 0 0;"><em>Sin notas del embajador todavía.</em></p>')+
+      segPanelHTML(c, 'tr');
+  }).join('');
 }
 // ───────── Seguimiento (notas con fecha, autor y marca de edición) ─────────
 // Cada nota: { id, fecha, texto, autor, autor_nombre, editado_at?, editado_admin?, editado_admin_at? }.
@@ -4067,10 +4270,11 @@ async function embActualizarMensajes(){
       if(!r0.error) c.terreno_ficha = ficha;
       continue;
     }
-    if(f.indexOf(EMB_MSJ_INI)!==0 || f.indexOf(EMB_SEG_INI)>0) continue;
+    if(f.indexOf(EMB_MSJ_INI)!==0) continue;
     const t = terrenos.find(x=>x.id===c.terreno_id), fin = f.indexOf('\n—— Fin del mensaje ——');
     if(!t || fin<0) continue;
     const nueva = EMB_MSJ_INI + mensajeEmbajadora(t, '[nombre]') + EMB_SEG_INI + mensajeEmbajadoraSeguimiento(t) + f.slice(fin);
+    if(nueva===f) continue;
     const { error } = await client.from('prospectos').update({ terreno_ficha: nueva }).eq('id', c.id);
     if(!error) c.terreno_ficha = nueva;
   }

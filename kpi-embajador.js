@@ -33,6 +33,10 @@
     const n = (c.comentarios_log||[])[0];
     return !!(n && /^Registrado con tu enlace personal/.test(n.texto||''));
   }
+  // Recordatorios del mensaje 2 (días 10 y 25): al enviarlos se agrega una nota, y con ella la alerta se apaga en cualquier equipo
+  const NOTA_D10 = 'Recordatorio del día 10 enviado.', NOTA_VENCE = 'Recordatorio de vencimiento enviado.';
+  const tieneNota = (c, txt)=>(Array.isArray(c.comentarios_log) ? c.comentarios_log : []).some(n=>String(n.texto||'').indexOf(txt)===0);
+  function diasDesdeEmision(c){ const v = dia(c.apto_vence); if(!v) return null; return 30 - Math.round((v-hoy())/86400000); }
   function alertasDe(c){
     const a = [];
     if(c.estado==='por_contactar'){
@@ -43,12 +47,16 @@
       const n = ultimaNotaPropia(c), d = diasDesde(n ? n.fecha : (c.asignado_at || c.fecha));
       if(c.estado==='seguimiento' && d!==null && d > ALERTA_NOTA_DIAS) a.push({ tipo:'nota', txt:'sin nota hace '+d+' días' });
       const v = dia(c.apto_vence);
-      if(v){ const r = Math.round((v-hoy())/86400000); if(r>=0 && r<=AVISO_VENCE_DIAS) a.push({ tipo:'vence', txt:'el análisis vence en '+r+' día'+(r===1?'':'s') }); }
+      if(v){
+        const r = Math.round((v-hoy())/86400000), de = diasDesdeEmision(c);
+        if(r>=0 && r<=AVISO_VENCE_DIAS){ if(!tieneNota(c, NOTA_VENCE)) a.push({ tipo:'vence', txt:'el análisis vence en '+r+' día'+(r===1?'':'s') }); }
+        else if(r > AVISO_VENCE_DIAS && de!==null && de >= 10 && !tieneNota(c, NOTA_D10)) a.push({ tipo:'d10', txt:'van '+de+' días desde el análisis: manda el recordatorio' });
+      }
     }
     return a;
   }
   function kpis(lista){
-    const k = { recibidos:0, propios:0, total:lista.length, por_contactar:0, contacto:0, seguimiento:0, venta:0, fuera:0, monto:0, alertas:{ contactar:0, nota:0, vence:0 } };
+    const k = { recibidos:0, propios:0, total:lista.length, por_contactar:0, contacto:0, seguimiento:0, venta:0, fuera:0, monto:0, alertas:{ contactar:0, nota:0, vence:0, d10:0 } };
     lista.forEach(c=>{
       if(esPropio(c)) k.propios++; else k.recibidos++;
       if(k[c.estado]!==undefined) k[c.estado]++; else k.contacto++;
@@ -74,9 +82,10 @@
       cel('No interesa', k.fuera, 'fuera', estadoColor('fuera'))+
       '</div>'+
       '<p class="kpi-tasas">Tasa de contacto <strong>'+k.tasaContacto+'%</strong> · Tasa de cierre <strong>'+k.tasaCierre+'%</strong></p>'+
-      ((k.alertas.contactar || k.alertas.nota || k.alertas.vence) ? '<p class="kpi-alertas">'+[
+      ((k.alertas.contactar || k.alertas.nota || k.alertas.vence || k.alertas.d10) ? '<p class="kpi-alertas">'+[
         k.alertas.contactar ? '<span'+(onclickFn?' onclick="'+onclickFn+'(\'a-contactar\')"':'')+'>⚠ '+k.alertas.contactar+' sin contactar hace más de '+ALERTA_CONTACTO_DIAS+' días</span>' : '',
         k.alertas.nota ? '<span'+(onclickFn?' onclick="'+onclickFn+'(\'a-nota\')"':'')+'>⚠ '+k.alertas.nota+' en seguimiento sin nota hace más de '+ALERTA_NOTA_DIAS+' días</span>' : '',
+        k.alertas.d10 ? '<span'+(onclickFn?' onclick="'+onclickFn+'(\'a-d10\')"':'')+'>🔔 '+k.alertas.d10+' con 10 días o más desde el análisis: manda el recordatorio</span>' : '',
         k.alertas.vence ? '<span'+(onclickFn?' onclick="'+onclickFn+'(\'a-vence\')"':'')+'>⏳ '+k.alertas.vence+' con el análisis por vencer: manda el recordatorio</span>' : ''
       ].filter(Boolean).join('')+'</p>' : '');
   }
@@ -126,5 +135,12 @@
   ];
   // Si pide ver un Dictamen real (3 dic 2026)
   const MENSAJE_MUESTRA = 'Te comparto un Dictamen de Viabilidad Territorial de muestra para que conozcas su alcance.\n\nCualquier pregunta, estoy a la orden.';
-  window.UKEmb = { ESTADOS, estadoLabel, estadoColor, estadoSelect, estadoChip, alertasDe, kpis, kpisHTML, filtra, mensajeVence, mensajeDocsPago, esAsesor, MATERIAL, MENSAJE_MUESTRA, esPropio, esc };
+  // Recordatorio del día 10 (texto aprobado el 14 dic 2026)
+  function mensajeDia10(c){
+    const nom = saludoDe(c), lugar = c.terreno_municipio ? ' en '+c.terreno_municipio : '';
+    return esAsesor(c)
+      ? 'Hola' + (nom ? ', '+nom : '') + '. ¿Qué preguntas le surgieron a tu cliente con el análisis de su terreno'+lugar+'? ¿Avanzamos con el Dictamen?'
+      : 'Hola' + (nom ? ', '+nom : '') + '. ¿Qué preguntas te surgieron con el análisis de tu terreno'+lugar+'? ¿Avanzamos con el Dictamen?';
+  }
+  window.UKEmb = { ESTADOS, estadoLabel, estadoColor, estadoSelect, estadoChip, alertasDe, kpis, kpisHTML, filtra, mensajeVence, mensajeDocsPago, mensajeDia10, NOTA_D10, NOTA_VENCE, esAsesor, MATERIAL, MENSAJE_MUESTRA, esPropio, esc };
 })();
