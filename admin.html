@@ -212,6 +212,12 @@
   .seg-btn{background:var(--brass);color:#101012;border:0;border-radius:3px;padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer;}
   .seg-lista{border-top:1px dashed var(--line);margin-top:8px;padding-top:4px;max-height:360px;overflow:auto;}
   .seg-nueva textarea{font-size:13px;}
+
+  /* ── Encabezado de cada terreno: franja para distinguir dónde empieza (14 dic 2026) ── */
+  #terrenos-body .aviso-item{margin:0 0 22px;padding:0 18px 14px!important;border:1px solid var(--line);border-radius:6px;overflow:hidden;}
+  #terrenos-body .aviso-item.tr-asignado{border-left:1px solid var(--line);}
+  #terrenos-body .trc-head{margin:0 -18px 12px;padding:10px 18px 9px;background:linear-gradient(90deg,rgba(201,168,76,.20),rgba(201,168,76,.05));border-top:4px solid var(--brass);border-bottom:1px solid rgba(201,168,76,.35);}
+  #terrenos-body .aviso-item.tr-asignado .trc-head{background:linear-gradient(90deg,rgba(143,191,143,.20),rgba(143,191,143,.05));border-top-color:var(--moss);border-bottom-color:rgba(143,191,143,.35);}
 </style>
 </head>
 <body>
@@ -729,7 +735,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="kpi-embajador.js"></script>
+<script src="kpi-embajador.js?v=20261214c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
