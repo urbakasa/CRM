@@ -144,6 +144,14 @@
   .pc-notas{max-height:340px;overflow:auto;}
   .pc-imp{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink);margin:6px 0 0;}
   .pc-imp input{width:auto;}
+
+  .pc-ult{background:rgba(16,16,18,.34);border-radius:4px;padding:8px 10px;font-size:13px;line-height:1.5;}
+  .pc-ult.vacia{color:var(--ink-soft);font-style:italic;margin:0;}
+  .pc-ult-txt{white-space:pre-wrap;margin-top:2px;}
+  .pc-ult-txt.corto{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  .pc-ult-acc{display:flex;gap:14px;margin-top:4px;}
+  .pc-ult-acc button{background:none;border:0;padding:0;color:var(--brass);font-size:12px;text-decoration:underline;cursor:pointer;}
+  .pc-notas{border-top:1px dashed var(--line);padding-top:4px;}
 </style>
 </head>
 <body>
@@ -307,6 +315,8 @@ function sortBy(list, field, dir, field2){
   });
 }
 
+const notasMas = new Set();
+function notaMas(id){ if(notasMas.has(id)) notasMas.delete(id); else notasMas.add(id); renderContactsTable(); }
 const notasAbiertas = new Set(), notaNueva = new Set(), seccionesCerradas = new Set(['fuera']);
 const SECCIONES = [
   ['atencion', 'Requiere atención hoy', '#E0553F'],
@@ -387,16 +397,20 @@ function tarjetaProspecto(c){
   }).join('');
   const notas = segNotas(c), ult = notas[notas.length-1], imp = UKEmb.notasImportantes(c);
   const pins = imp.map(n=>'<div class="pc-pin">📌 <span class="seg-meta">'+escH(segFecha(n.fecha))+' · '+escH(n.autor_nombre||'')+'</span><div>'+escH(n.texto||'')+'</div></div>').join('');
-  const prev = ult ? String(ult.texto||'').replace(/\s+/g,' ') : '';
+  const largo = ult && (String(ult.texto||'').length > 240 || String(ult.texto||'').split('\n').length > 3);
   const resumen = notas.length
-    ? '<button class="pc-notas-res" onclick="notasVer(\''+c.id+'\')"><span>📝 '+notas.length+' nota'+(notas.length===1?'':'s')+' · última '+escH(segFecha(ult.fecha))+': «'+escH(prev.slice(0,90))+(prev.length>90?'…':'')+'»</span><span class="pc-notas-ver">'+(notasAbiertas.has(c.id) ? 'ocultar' : 'ver notas')+'</span></button>'
-    : '<p class="pc-notas-res vacia">📝 Sin notas todavía.</p>';
+    ? '<div class="pc-ult" id="seg-'+escH(ult.id||'')+'"><div class="seg-meta">📝 Última nota · '+escH(segFecha(ult.fecha))+' · '+escH(ult.autor_nombre||'')+'</div>'+
+        '<div class="pc-ult-txt'+(largo && !notasMas.has(c.id) ? ' corto' : '')+'">'+escH(ult.texto||'')+'</div>'+
+        '<div class="pc-ult-acc">'+(largo ? '<button onclick="notaMas(\''+c.id+'\')">'+(notasMas.has(c.id) ? 'ver menos' : 'ver más')+'</button>' : '')+
+        (notas.length > 1 ? '<button onclick="notasVer(\''+c.id+'\')">'+(notasAbiertas.has(c.id) ? 'ocultar las demás notas' : 'ver todas las notas ('+notas.length+')')+'</button>' : '')+
+        (ult.autor===userId && ult.id ? '<button onclick="segEditar(\''+c.id+'\',\''+escH(ult.id)+'\')">editar</button><button onclick="notaPin(\''+c.id+'\',\''+escH(ult.id)+'\')">'+(ult.importante ? 'quitar 📌' : 'marcar 📌')+'</button>' : '')+'</div></div>'
+    : '<p class="pc-ult vacia">📝 Sin notas todavía.</p>';
   div.innerHTML =
     '<div class="pc-top"><div style="min-width:0;"><p class="pc-nombre">'+escH(nombre)+'</p><p class="pc-sub" id="tipo-cell-'+c.id+'">'+escH(sub)+' <button class="edit-link" style="display:inline;padding:0;" onclick="startEditTipo(\''+c.id+'\')">editar tipo</button></p></div>'+
       UKEmb.estadoSelect(c, 'updateEstado(\''+c.id+'\', this.value)')+'</div>'+
     '<div class="pc-meta">'+hechos+'</div>'+
     avisos + pins + resumen +
-    (notasAbiertas.has(c.id) ? '<div class="pc-notas">'+notas.slice().reverse().map(n=>segNotaHTML(c, n)).join('')+'</div>' : '')+
+    (notasAbiertas.has(c.id) ? '<div class="pc-notas">'+notas.slice(0,-1).reverse().map(n=>segNotaHTML(c, n)).join('')+'</div>' : '')+
     '<div class="pc-acc">'+
       ((c.terreno_ficha || c.terreno_id) ? '<button class="pc-btn prim" onclick="verTerreno(\''+c.id+'\')">ver terreno y enviar</button>' : '')+
       (dig.length===10 ? '<a class="pc-btn" href="https://wa.me/52'+dig+'" target="_blank" rel="noopener">WhatsApp</a>' : '')+
