@@ -29,6 +29,7 @@
     return ns.length ? ns[ns.length-1] : null;
   }
   function esPropio(c){
+    if(c.ficha_id) return false; // ficha del Generador asignada por Jorge (16 dic 2026)
     if(!c.terreno_id) return true; // prospecto que el embajador dio de alta
     const n = (c.comentarios_log||[])[0];
     return !!(n && /^Registrado con tu enlace personal/.test(n.texto||''));
@@ -159,5 +160,5 @@
   }
   function notasImportantes(c){ return (Array.isArray(c.comentarios_log) ? c.comentarios_log : []).filter(n=>n.importante); }
   function requiereAtencion(c){ return alertasDe(c).length > 0; }
-  window.UKEmb = { ESTADOS, estadoLabel, estadoColor, estadoSelect, estadoChip, alertasDe, kpis, kpisHTML, filtra, mensajeVence, mensajeDocsPago, mensajeDia10, ultimoContacto, cierreInfo, notasImportantes, requiereAtencion, fechaLarga, NOTA_D10, NOTA_VENCE, esAsesor, MATERIAL, MENSAJE_MUESTRA, esPropio, esc };
+  window.UKEmb = { ESTADOS, estadoLabel, estadoColor, estadoSelect, estadoChip, alertasDe, kpis, kpisHTML, filtra, mensajeVence, mensajeDocsPago, mensajeDia10, ultimoContacto, cierreInfo, notasImportantes, ultimaNotaPropia, requiereAtencion, fechaLarga, NOTA_D10, NOTA_VENCE, esAsesor, MATERIAL, MENSAJE_MUESTRA, esPropio, esc };
 })();

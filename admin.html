@@ -218,6 +218,27 @@
   #terrenos-body .aviso-item.tr-asignado{border-left:1px solid var(--line);}
   #terrenos-body .trc-head{margin:0 -18px 12px;padding:10px 18px 9px;background:linear-gradient(90deg,rgba(201,168,76,.20),rgba(201,168,76,.05));border-top:4px solid var(--brass);border-bottom:1px solid rgba(201,168,76,.35);}
   #terrenos-body .aviso-item.tr-asignado .trc-head{background:linear-gradient(90deg,rgba(143,191,143,.20),rgba(143,191,143,.05));border-top-color:var(--moss);border-bottom-color:rgba(143,191,143,.35);}
+
+  /* ── Generador de fichas (16 dic 2026): misma tarjeta y franja que Terrenos ── */
+  #fichas-body .aviso-item{font-size:13.5px;line-height:1.5;margin:0 0 22px;padding:0 18px 14px!important;border:1px solid var(--line);border-radius:6px;overflow:hidden;}
+  #fichas-body .stat-sub{font-size:13px;}
+  #fichas-body .edit-link,#fichas-body .trc-grp .del{font-size:12.5px;}
+  #fichas-body .tr-chip{font-size:10.5px;padding:3px 8px;}
+  #fichas-body .tr-folio{font-size:15px;}
+  #fichas-body .trc-nombre{font-size:15px;}
+  #fichas-body .trc-grp select{font-size:12.5px;padding:4px 26px 4px 8px;height:30px;min-width:0;width:auto;}
+  #fichas-body .trc-head{margin:0 -18px 12px;padding:10px 18px 9px;background:linear-gradient(90deg,rgba(201,168,76,.20),rgba(201,168,76,.05));border-top:4px solid var(--brass);border-bottom:1px solid rgba(201,168,76,.35);}
+  #fichas-body .aviso-item.tr-asignado .trc-head{background:linear-gradient(90deg,rgba(143,191,143,.20),rgba(143,191,143,.05));border-top-color:var(--moss);border-bottom-color:rgba(143,191,143,.35);}
+  #fichas-body .aviso-item.fg-descartada{opacity:.62;}
+  #fichas-body .aviso-item.fg-descartada .trc-head{background:rgba(255,255,255,.04);border-top-color:var(--line);border-bottom-color:var(--line);}
+  .fg-perms{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin:6px 0 2px;}
+  .fg-perms .si{color:var(--moss);} .fg-perms .no{color:var(--ink-soft);text-decoration:line-through;}
+  .fg-alerta{color:var(--rust);font-size:12.5px;margin:2px 0;}
+  .fg-sug{border-left:3px solid var(--brass);background:rgba(201,168,76,.10);border-radius:3px;padding:6px 10px;margin:6px 0;font-size:13px;}
+  .fg-fotos{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;}
+  .fg-fotos a img{width:132px;height:96px;object-fit:cover;border-radius:4px;border:1px solid var(--line);display:block;}
+  .fg-wa{display:inline-block;background:var(--moss);color:#101012!important;border-radius:3px;padding:4px 10px;font-size:12.5px;font-weight:600;text-decoration:none;}
+  .fg-wa.off{background:transparent;color:var(--ink-soft)!important;border:1px dashed var(--line);font-weight:normal;cursor:not-allowed;}
 </style>
 </head>
 <body>
@@ -240,6 +261,7 @@
     <button class="tab" data-tab="seguimiento">Seguimiento</button>
     <button class="tab" data-tab="avisos">Avisos</button>
     <button class="tab" data-tab="terrenos">Terrenos<span id="terrenos-badge"></span></button>
+    <button class="tab" data-tab="fichas">Generador de fichas<span id="fg-badge"></span></button>
     <button class="tab" data-tab="requerimientos">Requerimientos<span id="rq-badge"></span></button>
     <button class="tab" data-tab="activos">Activos publicados</button>
     <button class="tab" data-tab="historial">Historial</button>
@@ -614,6 +636,27 @@
     </div>
   </div>
 
+  <div class="panel" id="panel-fichas">
+    <div class="card">
+      <h3>Generador de <em>fichas</em></h3>
+      <p class="stat-sub" style="margin:0 0 12px;">Fichas que la gente genera en urbakasa.com/generar-ficha-tecnica. Revísalas, asígnalas a un embajador o pásalas a terrenos registrados. No se avisa a nadie automáticamente.</p>
+      <div class="grid3" id="fg-resumen" style="margin-bottom:14px;"></div>
+      <div class="sort-controls">
+        <label style="margin:0;">Estado</label><select id="fg-estado" onchange="renderFichas()"></select>
+        <label style="margin:0;">Municipio</label><select id="fg-mun" onchange="renderFichas()"></select>
+        <label style="margin:0;">Operación</label><select id="fg-op" onchange="renderFichas()"><option value="">todas</option><option value="venta">venta</option><option value="renta">renta</option><option value="aportacion">aportación</option></select>
+        <label style="margin:0;">Superficie</label><select id="fg-sup" onchange="renderFichas()"><option value="">todas</option><option value="0-1">menos de 1 ha</option><option value="1-5">1 a 5 ha</option><option value="5-20">5 a 20 ha</option><option value="20-50">20 a 50 ha</option><option value="50-">más de 50 ha</option></select>
+        <label style="margin:0;">Registra</label><select id="fg-tipo" onchange="renderFichas()"><option value="">todos</option><option value="propietario">propietario</option><option value="asesor">asesor</option><option value="otro">otro</option></select>
+        <label style="margin:0;">Permisos</label><select id="fg-perm" onchange="renderFichas()"><option value="">todos</option><option value="seguimiento">con seguimiento</option><option value="comision">con comisión</option><option value="servicios">con servicios</option><option value="contacto">se puede contactar</option><option value="ninguno">sin permiso de contacto</option></select>
+        <label style="margin:0;">Asignación</label><select id="fg-asig" onchange="renderFichas()"><option value="">todas</option><option value="sin">sin asignar</option><option value="si">asignadas</option></select>
+        <input id="fg-buscar" placeholder="Buscar folio, nombre, teléfono o terreno" style="width:260px;" oninput="renderFichas()">
+      </div>
+      <p class="stat-sub" id="fg-conteo" style="margin:0 0 8px;"></p>
+      <div id="fichas-body"></div>
+      <p class="empty" id="fichas-empty" style="display:none;">Aún no hay fichas.</p>
+    </div>
+  </div>
+
   <div class="panel" id="panel-requerimientos">
     <div class="card">
       <p class="stat-sub">Requerimientos registrados en urbakasa.com/registro-requerimiento. Plazo de respuesta al cliente: máximo 2 días hábiles. El cruce con terrenos es solo para ti; nunca se avisa a nadie automáticamente.</p>
@@ -735,7 +778,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="kpi-embajador.js?v=20261214c"></script>
+<script src="kpi-embajador.js?v=20261216a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -800,7 +843,7 @@ async function logout(){
 }
 
 async function loadAll(){
-  const [p, c, pf, av, lw, tr, rq, cfg, pq] = await Promise.all([
+  const [p, c, pf, av, lw, tr, rq, cfg, pq, fg] = await Promise.all([
     client.from('prospectos').select('*').order('fecha', { ascending: false }),
     client.from('cobros').select('*').order('fecha', { ascending: false }),
     client.from('perfiles').select('*').order('rol'),
@@ -809,7 +852,8 @@ async function loadAll(){
     client.from('terrenos_captados').select('*').order('created_at', { ascending: false }),
     client.from('requerimientos').select('*').order('created_at', { ascending: false }),
     client.from('crm_config').select('*'),
-    client.from('preguntas_clientes').select('*').order('created_at', { ascending: false })
+    client.from('preguntas_clientes').select('*').order('created_at', { ascending: false }),
+    client.from('fichas_generador').select('*').order('creado', { ascending: false })
   ]);
   terrenos = tr.data || [];
   terrenosError = tr.error ? tr.error.message : null;
@@ -817,6 +861,8 @@ async function loadAll(){
   requerimientosError = rq && rq.error ? rq.error.message : null;
   crmConfig = {}; ((cfg && cfg.data) || []).forEach(x=>{ crmConfig[x.clave] = x.valor; });
   preguntas = (pq && pq.data) || [];
+  fichas = (fg && fg.data) || [];
+  fichasError = fg && fg.error ? fg.error.message : null;
   prospectos = p.data || [];
   cobros = c.data || [];
   perfiles = pf.data || [];
@@ -948,6 +994,7 @@ function renderAll(){
   renderAvisos();
   renderLeadsWeb();
   renderTerrenos();
+  renderFichas();
   renderRequerimientos();
   renderPreguntasResumen();
   renderHistorial();
@@ -4981,6 +5028,402 @@ function renderHistorial(){
     tr.innerHTML = '<td>'+w.start+' – '+w.end+'</td><td>'+alianzas+' / '+META_ALIANZAS_SEMANA+'</td><td>'+dictamenes+' / '+META_DICTAMENES_SEMANA+'</td><td>'+fmt(cobrado)+'</td>';
     body.appendChild(tr);
   });
+}
+
+// ═════════════ Generador de fichas (16 dic 2026) ═════════════
+// Fichas de urbakasa.com/generar-ficha-tecnica: tabla fichas_generador, archivos en el bucket privado fichas-generador.
+let fichas = [], fichasError = null;
+const FG_ESTADOS = [['nuevo','Nuevo'],['sirve','Revisado: sirve'],['no_sirve','Revisado: no sirve'],['contactado','Contactado'],['dvt_ofrecido','DVT ofrecido'],['dvt_contratado','DVT contratado'],['descartado','Descartado']];
+const FG_OPS = { venta:'venta', renta:'renta', aportacion:'aportación' };
+const FG_TIPO = { propietario:'Propietario', asesor:'Asesor', otro:'Otro' };
+const fgEstadoLabel = e=>(FG_ESTADOS.find(x=>x[0]===e)||[e,e])[1];
+const fgDig = t=>String(t||'').replace(/\D/g,'').slice(-10);
+const fgN = (n, dec)=>Number(n).toLocaleString('es-MX', { maximumFractionDigits: dec==null ? 0 : dec });
+const fgPuedeContactar = f=>!!(f.ok_seguimiento || f.ok_servicios);
+function fgSup(f){
+  const m2 = Number(f.superficie_m2||0); if(!m2) return '';
+  return m2 < 10000 ? fgN(m2)+' m²' : fgN(m2/10000, 2)+' ha';
+}
+function fgPrecio(f){
+  const p = [];
+  if(f.precio_total_mxn) p.push('$'+fgN(f.precio_total_mxn)+' total');
+  if(f.precio_m2_mxn) p.push('$'+fgN(f.precio_m2_mxn, 2)+' por m²');
+  else if(f.precio_total_mxn && f.superficie_m2) p.push('≈ $'+fgN(f.precio_total_mxn/f.superficie_m2, 2)+' por m²');
+  if(f.renta_mensual_mxn) p.push('renta $'+fgN(f.renta_mensual_mxn)+' al mes');
+  return p.join(' · ') + (p.length && f.negociable!=null ? (f.negociable ? ' · negociable' : ' · no negociable') : '');
+}
+const fgOps = f=>(f.operaciones||[]).map(o=>FG_OPS[o]||o).join(' y ');
+const fgAsignacion = f=>prospectos.find(c=>c.ficha_id===f.id) || null;
+const fgFecha = iso=>{ try{ return new Date(iso).toLocaleDateString('es-MX', { timeZone:'America/Mexico_City', day:'numeric', month:'short', year:'numeric' }); }catch(e){ return ''; } };
+
+// ¿Quién atiende ya a este teléfono? (fichas, terrenos y contactos de los embajadores)
+function fgAtiende(f){
+  const tel = fgDig(f.telefono); if(tel.length!==10) return null;
+  const cuenta = {};
+  const suma = (id, n)=>{ if(id && embajadores().some(e=>e.id===id)) cuenta[id] = (cuenta[id]||0) + (n||1); };
+  fichas.forEach(x=>{ if(x.id!==f.id && fgDig(x.telefono)===tel) suma(x.asignado_a); });
+  prospectos.forEach(c=>{ if(c.ficha_id!==f.id && fgDig(c.telefono)===tel) suma(c.created_by); });
+  terrenos.forEach(t=>{ if(fgDig(t.whatsapp)===tel && !embAsignaciones(t).some(c=>fgDig(c.telefono)===tel)) embAsignaciones(t).forEach(c=>suma(c.created_by)); });
+  const ids = Object.keys(cuenta); if(!ids.length) return null;
+  ids.sort((a,b)=>cuenta[b]-cuenta[a]);
+  return { id: ids[0], n: cuenta[ids[0]], otros: ids.length - 1 };
+}
+const fgMismoTel = f=>{ const tel = fgDig(f.telefono); return fichas.filter(x=>x.id!==f.id && fgDig(x.telefono)===tel); };
+
+function fichasFiltradas(){
+  const v = id=>(document.getElementById(id)||{}).value || '';
+  const est = v('fg-estado'), mun = v('fg-mun'), op = v('fg-op'), sup = v('fg-sup'), tipo = v('fg-tipo'), perm = v('fg-perm'), asig = v('fg-asig');
+  const q = v('fg-buscar').trim().toLowerCase();
+  return fichas.filter(f=>{
+    if(est && f.estado_revision!==est) return false;
+    if(mun && f.municipio!==mun) return false;
+    if(op && !(f.operaciones||[]).includes(op)) return false;
+    if(sup){ const ha = Number(f.superficie_m2||0)/10000, [a,b] = sup.split('-'); if(ha < Number(a) || (b!=='' && ha >= Number(b))) return false; }
+    if(tipo && f.tipo_registra!==tipo) return false;
+    if(perm==='seguimiento' && !f.ok_seguimiento) return false;
+    if(perm==='comision' && !f.ok_comision) return false;
+    if(perm==='servicios' && !f.ok_servicios) return false;
+    if(perm==='contacto' && !fgPuedeContactar(f)) return false;
+    if(perm==='ninguno' && fgPuedeContactar(f)) return false;
+    if(asig==='sin' && f.asignado_a) return false;
+    if(asig==='si' && !f.asignado_a) return false;
+    if(q && ![f.folio, f.nombre, f.telefono, f.nombre_terreno, f.municipio, f.localidad, f.inmobiliaria].join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function renderFichas(){
+  const body = document.getElementById('fichas-body'), empty = document.getElementById('fichas-empty');
+  if(!body) return;
+  const nuevas = fichas.filter(f=>f.estado_revision==='nuevo' && !f.asignado_a).length;
+  document.getElementById('fg-badge').textContent = nuevas ? ' ('+nuevas+')' : '';
+  document.getElementById('fg-resumen').innerHTML =
+    '<div><p class="stat-label">Nuevas sin asignar</p><p class="stat-val">'+nuevas+'</p></div>'+
+    '<div><p class="stat-label">Fichas</p><p class="stat-val">'+fichas.length+'</p></div>'+
+    '<div><p class="stat-label">DVT contratado</p><p class="stat-val">'+fichas.filter(f=>f.estado_revision==='dvt_contratado').length+'</p></div>';
+  // listas de los filtros (conservan lo elegido)
+  const sel = (id, ops)=>{ const el = document.getElementById(id), act = el.value; el.innerHTML = ops.map(o=>'<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join(''); el.value = ops.some(o=>o[0]===act) ? act : ''; };
+  sel('fg-estado', [['','todos']].concat(FG_ESTADOS));
+  sel('fg-mun', [['','todos']].concat([...new Set(fichas.map(f=>f.municipio).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')).map(m=>[m,m])));
+  body.innerHTML = '';
+  if(fichasError){
+    empty.style.display = 'block';
+    empty.textContent = 'No se pudieron leer las fichas ('+fichasError+'). Revisa que ya corriste el SQL v2.21 en Supabase.';
+    document.getElementById('fg-conteo').textContent = '';
+    return;
+  }
+  const lista = fichasFiltradas();
+  document.getElementById('fg-conteo').textContent = lista.length===fichas.length ? 'Mostrando las '+lista.length+' fichas' : 'Mostrando '+lista.length+' de '+fichas.length+' fichas';
+  if(!lista.length){ empty.style.display = 'block'; empty.textContent = fichas.length ? 'Ninguna ficha coincide con estos filtros.' : 'Aún no hay fichas.'; return; }
+  empty.style.display = 'none';
+  lista.forEach(f=>body.appendChild(fgTarjeta(f)));
+}
+
+function fgTarjeta(f){
+  const div = document.createElement('div');
+  const asig = fgAsignacion(f);
+  div.className = 'aviso-item' + (f.asignado_a ? ' tr-asignado' : '') + (f.estado_revision==='descartado' ? ' fg-descartada' : '');
+  div.id = 'fg-card-'+f.id;
+  const g = (titulo, html)=> html ? '<div class="trc-grp"><span class="trc-grp-t">'+titulo+'</span>'+html+'</div>' : '';
+  const asesor = f.tipo_registra==='asesor';
+  const dup = f.posible_duplicado ? fichas.find(x=>x.folio===f.posible_duplicado) : null;
+  const linea1 = '<span class="tr-folio">'+esc(f.folio)+'</span>'+
+    '<span class="tr-chip'+(f.estado_revision==='nuevo'?' nuevo':(['sirve','dvt_ofrecido','dvt_contratado'].includes(f.estado_revision)?' ok':''))+'">'+esc(fgEstadoLabel(f.estado_revision))+'</span>'+
+    (f.asignado_a ? '<span class="tr-chip asig">asignada a '+esc(nombrePerfil(f.asignado_a))+'</span>' : '')+
+    (asig ? UKEmb.estadoChip(asig.estado).replace('<span style="','<span style="margin-left:6px;') : '')+
+    (f.pasado_a_terrenos ? '<span class="tr-chip ok">en terrenos registrados</span>' : '')+
+    (f.posible_duplicado ? '<span class="tr-chip nuevo">posible duplicado</span>' : '');
+  const linea2 = '<span class="aviso-fecha">'+esc(fgFecha(f.creado))+' · '+esc(fgOps(f))+' · registra: '+esc(FG_TIPO[f.tipo_registra]||f.tipo_registra)+(f.origen_poligono==='cuadro_construccion' ? ' · polígono del cuadro de construcción' : '')+'</span>';
+  const tel = fgDig(f.telefono);
+  const telTxt = tel.length===10 ? trTel(tel) : esc(f.telefono||'');
+  const dif = f.diferencia_superficie_pct!=null && Math.abs(Number(f.diferencia_superficie_pct)) > 5;
+  const perm = (ok, txt)=>'<span class="'+(ok?'si':'no')+'">'+(ok?'✓ ':'')+txt+'</span>';
+  const ubic = [f.localidad, f.municipio, f.estado].filter(Boolean).map(esc).join(', ');
+  const datos = [['Situación legal', f.situacion_legal], ['Uso de suelo', f.uso_suelo ? f.uso_suelo + (f.uso_suelo_constancia ? ' (con constancia)' : '') : ''], ['Agua', f.agua], ['Energía', f.energia], ['Camino', f.camino], ['Topografía', f.topografia]]
+    .filter(x=>x[1]).map(x=>esc(x[0])+': '+esc(x[1])).join(' · ');
+  const cerc = Array.isArray(f.cercanias) ? f.cercanias : [];
+  const bit = Array.isArray(f.bitacora) ? f.bitacora : [];
+  const at = fgAtiende(f);
+  const otras = fgMismoTel(f);
+  // contacto: bloqueado sin permiso
+  const puede = fgPuedeContactar(f);
+  const wa = puede && tel.length===10
+    ? '<a class="fg-wa" href="https://wa.me/52'+tel+'" target="_blank" rel="noopener">'+(asesor ? 'Contactar al asesor' : 'Contactar')+' por WhatsApp</a> <a class="edit-link" href="tel:+52'+tel+'">llamar</a>'
+    : '<span class="fg-wa off" title="La persona no dio permiso de seguimiento ni de servicios">Sin permiso de contacto</span>';
+  const estadoSel = '<select onchange="fgCambiarEstado(\''+f.id+'\', this.value)">'+FG_ESTADOS.map(e=>'<option value="'+e[0]+'"'+(e[0]===f.estado_revision?' selected':'')+'>'+esc(e[1])+'</option>').join('')+'</select>';
+  div.innerHTML =
+    '<div class="trc-head"><p style="margin:0 0 2px;">'+linea1+'</p><p style="margin:0;">'+linea2+'</p></div>'+
+    '<div class="trc-cols">'+
+      '<div class="trc-col"><p class="trc-h">Quien registra y terreno</p>'+
+        '<p class="trc-nombre" style="margin:0 0 2px;"><strong>'+esc(f.nombre)+'</strong> — '+esc(FG_TIPO[f.tipo_registra]||'')+(f.inmobiliaria ? ' · '+esc(f.inmobiliaria) : '')+' · '+telTxt+'</p>'+
+        (f.correo ? '<p class="stat-sub" style="margin:2px 0;">'+esc(f.correo)+(f.correo_en_ficha ? ' (lo puso en la ficha)' : '')+'</p>' : '')+
+        (otras.length ? '<p class="stat-sub" style="margin:2px 0;color:var(--brass);">Este teléfono tiene '+(otras.length+1)+' fichas</p>' : '')+
+        '<p class="stat-sub" style="margin:8px 0 2px;color:var(--ink);"><strong>'+esc(f.nombre_terreno||'Terreno sin nombre')+'</strong></p>'+
+        '<p class="stat-sub" style="margin:2px 0;">'+ubic+(fgSup(f) ? ' · '+fgSup(f)+' (del polígono)' : '')+'</p>'+
+        (f.superficie_escritura_m2 ? '<p class="'+(dif?'fg-alerta':'stat-sub')+'" style="margin:2px 0;">Escritura: '+fgN(f.superficie_escritura_m2)+' m²'+(f.diferencia_superficie_pct!=null ? ' · diferencia '+(Number(f.diferencia_superficie_pct)>0?'+':'')+fgN(f.diferencia_superficie_pct,1)+'%' : '')+(dif ? ' · revisar' : '')+'</p>' : '')+
+        (fgPrecio(f) ? '<p class="stat-sub" style="margin:2px 0;color:var(--brass);">'+esc(fgPrecio(f))+'</p>' : '')+
+        (datos ? '<p class="stat-sub" style="margin:2px 0;">'+datos+'</p>' : '')+
+        (f.descripcion ? '<p class="stat-sub" style="margin:4px 0;white-space:pre-wrap;">'+esc(f.descripcion)+'</p>' : '')+
+        '<div class="fg-perms">'+perm(f.ok_seguimiento,'seguimiento')+perm(f.ok_comision,'comisión'+(f.ok_comision && f.comision_pct ? ' '+fgN(f.comision_pct,2)+'%' : ''))+perm(f.ok_servicios,'servicios')+'</div>'+
+        (f.posible_duplicado ? '<p class="fg-alerta">Posible duplicado de '+(dup ? '<button class="edit-link" style="display:inline;padding:0;color:var(--rust);text-decoration:underline;" onclick="fgIr(\''+dup.id+'\')">'+esc(f.posible_duplicado)+'</button>' : esc(f.posible_duplicado))+'. Se conservan los dos registros; decide tú.</p>' : '')+
+        '<div id="fg-notas-'+f.id+'"><p class="stat-sub" style="margin:6px 0 0;">'+(f.notas ? 'Notas internas: '+esc(f.notas) : '<em>Sin notas internas</em>')+'</p></div>'+
+      '</div>'+
+      '<div class="trc-col"><p class="trc-h">Avance</p>'+
+        (asig ? '<p class="stat-sub" style="margin:0 0 6px;">Con <strong>'+esc(nombrePerfil(asig.created_by))+'</strong> desde el '+esc(fgFecha(asig.asignado_at||asig.fecha))+' · '+UKEmb.estadoChip(asig.estado)+'</p>'+
+                (UKEmb.ultimaNotaPropia(asig) ? '<div class="tr-ultnota"><span class="seg-meta">Última nota de '+esc(nombrePerfil(asig.created_by))+' · '+esc(UKEmb.ultimaNotaPropia(asig).fecha||'')+'</span>'+esc(UKEmb.ultimaNotaPropia(asig).texto||'')+'</div>' : '')
+              : '<p class="stat-sub" style="margin:0 0 6px;"><em>Sin embajador asignado.</em></p>')+
+        (!f.asignado_a && at ? '<div class="fg-sug">Este '+(asesor?'asesor':'contacto')+' ya lo atiende <strong>'+esc(nombrePerfil(at.id))+'</strong> ('+at.n+' registro'+(at.n>1?'s':'')+'). Conviene asignársela también.</div>' : '')+
+        (f.estado_revision==='descartado' && f.motivo_descarte ? '<p class="fg-alerta">Descartada: '+esc(f.motivo_descarte)+'</p>' : '')+
+        (f.ok_comision ? '<p class="stat-sub" style="margin:4px 0;color:var(--moss);">Se puede presentar a compradores · comisión '+(f.comision_pct ? fgN(f.comision_pct,2)+'%' : 'sin % indicado')+'</p>' : '<p class="stat-sub" style="margin:4px 0;">No autorizó presentarlo a compradores.</p>')+
+        '<details class="conv"><summary>cercanías ('+cerc.length+')</summary>'+(cerc.length ? '<p class="stat-sub" style="margin:6px 0;">'+cerc.map(c=>esc(c.nombre||c.tipo||'')+(c.tipo && c.nombre ? ' ('+esc(c.tipo)+')' : '')+(c.distancia_km!=null ? ' · '+fgN(c.distancia_km,1)+' km' : '')).join('<br>')+'</p>' : '<p class="stat-sub">Sin cercanías.</p>')+'</details>'+
+        '<details class="conv"><summary>bitácora ('+bit.length+')</summary>'+(bit.length ? '<p class="stat-sub" style="margin:6px 0;">'+bit.slice().reverse().map(b=>esc(fgFecha(b.fecha))+' · '+
+            (b.estado_de!==b.estado_a ? esc(fgEstadoLabel(b.estado_de))+' → '+esc(fgEstadoLabel(b.estado_a)) : '')+
+            (b.asignado_de!==b.asignado_a ? (b.estado_de!==b.estado_a?' · ':'')+(b.asignado_a ? 'asignada a '+esc(nombrePerfil(b.asignado_a)) : 'sin asignar') : '')+
+            (b.motivo ? ' · motivo: '+esc(b.motivo) : '')+(b.por ? ' · por '+esc(nombrePerfil(b.por)) : '')).join('<br>')+'</p>' : '<p class="stat-sub">Sin cambios todavía.</p>')+'</details>'+
+      '</div>'+
+    '</div>'+
+    '<div class="trc-acc">'+
+      g('Estado', estadoSel)+
+      g('Contacto', wa)+
+      g('Terreno',
+        '<button class="edit-link tr-copiar" onclick="fgVerMapa(\''+f.id+'\')">ver en mapa</button>'+
+        ((f.fotos||[]).length ? '<button class="edit-link" onclick="fgFotos(\''+f.id+'\')">ver fotos ('+f.fotos.length+')</button>' : '')+
+        (f.archivo_kmz ? '<button class="edit-link" onclick="fgArchivo(\''+f.id+'\',\'kmz\')">descargar KMZ</button>' : '')+
+        (f.archivo_cuadro ? '<button class="edit-link" onclick="fgArchivo(\''+f.id+'\',\'cuadro\')">ver cuadro</button>' : '')+
+        (f.ok_comision ? '<button class="edit-link" id="fg-pres-'+f.id+'" onclick="fgCopiarPresentacion(\''+f.id+'\')">ficha para compradores</button>' : ''))+
+      g('Gestión',
+        fgAsignacionHTML(f, asig, at)+
+        (f.pasado_a_terrenos ? '' : '<button class="edit-link" id="fg-pasar-'+f.id+'" onclick="fgPasarATerrenos(\''+f.id+'\')">pasar a terrenos registrados</button>')+
+        '<button class="edit-link" onclick="fgEditarNotas(\''+f.id+'\')">'+(f.notas?'editar notas internas':'notas internas (solo tú)')+'</button>')+
+    '</div><div id="fg-box-'+f.id+'"></div>';
+  return div;
+}
+
+function fgAsignacionHTML(f, asig, at){
+  const lista = embajadores(); if(!lista.length) return '';
+  if(!fgPuedeContactar(f)) return '<span class="stat-sub" style="margin:0;" title="Para asignarla, la persona tiene que haber dado permiso de seguimiento o de servicios">sin permiso para asignar</span>';
+  if(!asig){
+    return '<select onchange="if(this.value){ fgAbrirAsignar(\''+f.id+'\', this.value); }" style="width:auto;"><option value="">asignar a embajador…</option>'+
+      lista.map(e=>'<option value="'+e.id+'">'+esc(e.nombre||'sin nombre')+(at && at.id===e.id ? ' (ya lo atiende)' : '')+'</option>').join('')+'</select>';
+  }
+  const otros = lista.filter(e=>e.id!==asig.created_by);
+  return (otros.length ? '<select onchange="if(this.value){ fgReasignar(\''+f.id+'\', this.value); }" style="width:auto;"><option value="">reasignar a…</option>'+
+      otros.map(e=>'<option value="'+e.id+'">'+esc(e.nombre||'sin nombre')+'</option>').join('')+'</select>' : '')+
+    '<button class="edit-link" style="color:var(--rust)" onclick="fgQuitar(\''+f.id+'\')">quitar a '+esc(nombrePerfil(asig.created_by))+'</button>';
+}
+function fgIr(id){
+  ['fg-estado','fg-mun','fg-op','fg-sup','fg-tipo','fg-perm','fg-asig'].forEach(x=>{ const el = document.getElementById(x); if(el) el.value = ''; });
+  document.getElementById('fg-buscar').value = '';
+  renderFichas();
+  const el = document.getElementById('fg-card-'+id); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+// ── Estado (Descartado pide motivo) ──
+async function fgCambiarEstado(id, estado){
+  const cambios = { estado_revision: estado };
+  if(estado==='descartado'){
+    const m = prompt('¿Por qué se descarta esta ficha?');
+    if(!m || !m.trim()){ renderFichas(); return; }
+    cambios.motivo_descarte = m.trim();
+  }
+  const { error } = await client.from('fichas_generador').update(cambios).eq('id', id);
+  if(error) alert('No se pudo cambiar el estado: '+error.message);
+  await loadAll(); renderAll();
+}
+
+// ── Notas internas ──
+function fgEditarNotas(id){
+  const f = fichas.find(x=>x.id===id), box = document.getElementById('fg-notas-'+id);
+  box.innerHTML = '<textarea id="fg-notas-txt-'+id+'" style="margin-top:6px;" placeholder="Notas internas (solo tú)"></textarea>'+
+    '<button class="edit-link tr-copiar" onclick="fgGuardarNotas(\''+id+'\')">guardar</button> <button class="edit-link" onclick="renderFichas()">cancelar</button>';
+  document.getElementById('fg-notas-txt-'+id).value = f.notas || '';
+}
+async function fgGuardarNotas(id){
+  const v = document.getElementById('fg-notas-txt-'+id).value.trim();
+  const { error } = await client.from('fichas_generador').update({ notas: v || null }).eq('id', id);
+  if(error) alert('No se pudieron guardar las notas: '+error.message);
+  await loadAll(); renderAll();
+}
+
+// ── Mapa con el polígono ──
+function fgAnillos(gj){
+  if(!gj) return [];
+  if(gj.type==='Feature') gj = gj.geometry;
+  if(gj.type==='Polygon') return [gj.coordinates[0]];
+  if(gj.type==='MultiPolygon') return gj.coordinates.map(p=>p[0]);
+  return [];
+}
+async function fgVerMapa(id){
+  const f = fichas.find(x=>x.id===id);
+  const modal = document.getElementById('mapa-modal'), info = document.getElementById('mapa-info');
+  if(modal.parentElement!==document.body) document.body.appendChild(modal); // visible desde cualquier pestaña
+  document.getElementById('mapa-folio').textContent = f.folio;
+  document.getElementById('mapa-titulo').textContent = '· '+[f.municipio, f.estado].filter(Boolean).join(', ')+(fgSup(f) ? ' · '+fgSup(f) : '');
+  info.textContent = 'Cargando el mapa…';
+  modal.style.display = 'flex';
+  try{
+    cargarCSS(LIB_LEAFLET.css); await cargarScript(LIB_LEAFLET.js);
+    const anillos = fgAnillos(f.poligono_geojson);
+    if(!anillos.length){ info.textContent = 'La ficha no trae un polígono que se pueda dibujar.'; return; }
+    if(mapaObj){ mapaObj.remove(); }
+    mapaObj = L.map('mapa-div', { zoomControl: true });
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics' }).addTo(mapaObj);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: .9 }).addTo(mapaObj);
+    const capas = anillos.map(r=>L.polygon(r.map(c=>[c[1], c[0]]), { color:'#C9A84C', weight:3, fillColor:'#C9A84C', fillOpacity:.12 }).addTo(mapaObj));
+    mapaObj.fitBounds(L.featureGroup(capas).getBounds(), { padding:[30,30] });
+    const lat = Number(f.centro_lat), lon = Number(f.centro_lng);
+    const gm = 'https://www.google.com/maps/@?api=1&map_action=map&center='+lat.toFixed(6)+','+lon.toFixed(6)+'&zoom=16&basemap=satellite';
+    const ge = 'https://earth.google.com/web/@'+lat.toFixed(6)+','+lon.toFixed(6)+',1500a,1500d,35y,0h,45t,0r';
+    info.innerHTML = '<span><strong>Polígono: '+esc(fgSup(f))+'</strong>'+(f.perimetro_m ? ' · perímetro '+fgN(f.perimetro_m)+' m' : '')+'</span>'+
+      '<span class="stat-sub" style="margin:0;">Centro: '+lat.toFixed(5)+', '+lon.toFixed(5)+'</span>'+
+      '<a href="'+ge+'" target="_blank" rel="noopener">Abrir en Google Earth (3D)</a>'+
+      '<a href="'+gm+'" target="_blank" rel="noopener">Abrir en Google Maps</a>';
+    setTimeout(()=>mapaObj && mapaObj.invalidateSize(), 50);
+  }catch(e){ info.textContent = 'No se pudo mostrar el mapa: '+e.message; }
+}
+
+// ── Fotos y archivos (URLs firmadas de corta duración; el bucket nunca es público) ──
+async function fgFotos(id){
+  const f = fichas.find(x=>x.id===id), box = document.getElementById('fg-box-'+id);
+  if(box.dataset.abierto==='fotos'){ box.innerHTML = ''; box.dataset.abierto = ''; return; }
+  box.dataset.abierto = 'fotos';
+  box.innerHTML = '<p class="stat-sub">Cargando fotos…</p>';
+  const { data, error } = await client.storage.from('fichas-generador').createSignedUrls(f.fotos, 600);
+  if(error || !data){ box.innerHTML = '<p class="fg-alerta">No se pudieron abrir las fotos: '+esc(error ? error.message : 'sin respuesta')+'</p>'; return; }
+  box.innerHTML = '<div class="fg-fotos">'+data.filter(d=>d.signedUrl).map(d=>'<a href="'+esc(d.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(d.signedUrl)+'" alt="foto del terreno" loading="lazy"></a>').join('')+'</div>'+
+    (data.some(d=>!d.signedUrl) ? '<p class="stat-sub">Algunas fotos no se encontraron en el almacenamiento.</p>' : '');
+}
+async function fgArchivo(id, cual){
+  const f = fichas.find(x=>x.id===id), path = cual==='kmz' ? f.archivo_kmz : f.archivo_cuadro;
+  const { data, error } = await client.storage.from('fichas-generador').createSignedUrl(path, 300, cual==='kmz' ? { download: f.folio+'.'+(path.split('.').pop()||'kmz') } : undefined);
+  if(error || !data){ alert('No se pudo abrir el archivo: '+(error ? error.message : 'sin respuesta')); return; }
+  window.open(data.signedUrl, '_blank', 'noopener');
+}
+
+// ── Ficha para compradores (solo con permiso de comisión; sin datos de contacto) ──
+function fgTextoPresentacion(f){
+  return [
+    '*'+(f.nombre_terreno || 'Terreno')+'* · '+f.folio,
+    [f.localidad, f.municipio, f.estado].filter(Boolean).join(', '),
+    'Superficie: '+fgSup(f)+(f.superficie_escritura_m2 ? ' (escritura: '+fgN(f.superficie_escritura_m2)+' m²)' : ''),
+    'Operación: '+fgOps(f),
+    fgPrecio(f) ? 'Precio: '+fgPrecio(f) : '',
+    f.situacion_legal ? 'Situación legal: '+f.situacion_legal : '',
+    f.uso_suelo ? 'Uso de suelo: '+f.uso_suelo+(f.uso_suelo_constancia ? ' (con constancia)' : '') : '',
+    f.agua ? 'Agua: '+f.agua : '', f.energia ? 'Energía: '+f.energia : '', f.camino ? 'Camino: '+f.camino : '', f.topografia ? 'Topografía: '+f.topografia : '',
+    f.descripcion || ''
+  ].filter(Boolean).join('\n');
+}
+async function fgCopiarPresentacion(id){
+  const f = fichas.find(x=>x.id===id);
+  if(!f.ok_comision){ alert('Esta ficha no autorizó presentarla a compradores.'); return; }
+  const txt = fgTextoPresentacion(f), ok = await copiarTexto(txt), btn = document.getElementById('fg-pres-'+id);
+  if(!ok){ alert('No se pudo copiar automáticamente. Copia este texto:\n\n'+txt); return; }
+  if(btn){ const a = btn.textContent; btn.textContent = 'copiada ✓ pégala en el chat'; setTimeout(()=>{ btn.textContent = a; }, 2500); }
+}
+
+// ── Mensaje del embajador para el primer contacto de una ficha (propuesta del 16 dic 2026) ──
+function mensajeFicha(f, nombreEmb){
+  const nom = primerNombre(f.nombre), as = f.tipo_registra==='asesor';
+  const quien = String(nombreEmb || '[nombre]').replace(/\s+embajador(a)?\s*$/i,'').trim();
+  const lugar = (f.municipio ? ' en '+f.municipio : '') + (fgSup(f) ? ' ('+fgSup(f)+')' : '');
+  return [
+    'Hola' + (nom ? ', '+nom : '') + '.',
+    'Te saluda ' + quien + ', del equipo de Urbakasa.', '',
+    'Vimos que generaste la ficha técnica ' + (as ? 'del terreno de tu cliente' : 'de tu terreno') + lugar + '.' +
+      (f.ok_comision ? ' Con tu autorización, ya está disponible para presentarlo a nuestros clientes.' : ''), '',
+    'La ficha presenta ' + (as ? 'el' : 'tu') + ' terreno. Lo siguiente que pide un comprador antes de hacer una oferta es el Dictamen de Viabilidad Territorial: con él ' + (as ? 'tu cliente decide' : 'decides') + ' con certeza, el comprador lo verifica y avanzan más rápido a la firma.', '',
+    as ? 'Te comparto dos presentaciones: una para ti y otra para tu cliente, para que se la puedas compartir. Es opcional. Por favor léelas con calma y cuéntame qué preguntas te surgen.'
+       : 'Te comparto una presentación para que conozcas cómo funciona. Es opcional. Por favor léela con calma y cuéntame qué preguntas te surgen.'
+  ].join('\n');
+}
+function fgFichaEmbajador(f){
+  return ['Ficha '+f.folio+' · generada el '+fgFecha(f.creado), fgTextoPresentacion(f).replace(/\*/g,'').split('\n').slice(1).join('\n'),
+    'Registra: '+(FG_TIPO[f.tipo_registra]||'')+' · '+f.nombre+(f.inmobiliaria ? ' ('+f.inmobiliaria+')' : '')+' · '+trTel(fgDig(f.telefono))].join('\n');
+}
+
+// ── Asignar, reasignar y quitar ──
+function fgAbrirAsignar(id, embId){
+  const f = fichas.find(x=>x.id===id), e = perfiles.find(p=>p.id===embId), box = document.getElementById('fg-box-'+id);
+  const otras = fgMismoTel(f).filter(x=>!x.asignado_a && fgPuedeContactar(x) && x.estado_revision!=='descartado');
+  box.dataset.abierto = 'asignar';
+  box.innerHTML = '<div class="mr-resumen" style="display:block;margin-top:8px;">'+
+    '<p class="stat-sub" style="margin:0 0 6px;"><strong>Asignar la ficha '+esc(f.folio)+' a '+esc(e.nombre||'')+'</strong> para la venta del DVT. Le aparece como contacto nuevo en su panel, con el mensaje para el primer contacto y los datos del terreno.</p>'+
+    (otras.length ? '<label style="display:flex;gap:8px;align-items:center;margin:6px 0;"><input type="checkbox" id="fg-grupo-'+id+'" checked style="width:auto;"> Asignar también '+(otras.length===1 ? 'su otra ficha sin asignar' : 'sus otras '+otras.length+' fichas sin asignar')+' ('+otras.map(x=>esc(x.folio)).join(', ')+')</label>' : '')+
+    '<button class="edit-link tr-copiar" id="fg-asig-btn-'+id+'" onclick="fgAsignar(\''+id+'\',\''+embId+'\')">asignar</button> '+
+    '<button class="edit-link" onclick="renderFichas()">cancelar</button></div>';
+}
+async function fgAsignar(id, embId){
+  const f = fichas.find(x=>x.id===id), chk = document.getElementById('fg-grupo-'+id), btn = document.getElementById('fg-asig-btn-'+id);
+  const grupo = [f].concat(chk && chk.checked ? fgMismoTel(f).filter(x=>!x.asignado_a && fgPuedeContactar(x) && x.estado_revision!=='descartado') : []);
+  if(btn){ btn.disabled = true; btn.textContent = 'asignando…'; }
+  const fallas = [];
+  for(const x of grupo){ const err = await fgAsignarUna(x, embId); if(err) fallas.push(x.folio+': '+err); }
+  if(fallas.length) alert('No se pudieron asignar:\n'+fallas.join('\n')+(fallas.some(m=>/ficha_id/.test(m)) ? '\n\nFalta correr el SQL v2.22.' : ''));
+  await loadAll(); renderAll();
+}
+async function fgAsignarUna(f, embId){
+  const pid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch=>{ const r = crypto.getRandomValues(new Uint8Array(1))[0] & 15; return (ch==='x' ? r : (r&3|8)).toString(16); });
+  const tipo = { asesor:'Asesor Inmobiliario', otro:'Corredor independiente' }[f.tipo_registra] || 'Propietario';
+  const { error } = await client.from('prospectos').insert({
+    id: pid, created_by: embId, canal: 'embajador', estado: 'por_contactar', fecha: todayISO(),
+    nombre: (f.nombre||'Sin nombre')+' · ficha '+f.folio, telefono: trTel(fgDig(f.telefono)), tipo,
+    ficha_id: f.id, terreno_folio: f.folio, terreno_municipio: f.municipio || null, terreno_rol: f.tipo_registra==='otro' ? 'corredor' : f.tipo_registra,
+    terreno_ficha: EMB_MSJ_INI + mensajeFicha(f, '[nombre]') + EMB_SEG_INI + 'Gracias' + (primerNombre(f.nombre) ? ', '+primerNombre(f.nombre) : '') + '. ¿Qué día de esta semana podemos platicarlo?' + EMB_MSJ_FIN + fgFichaEmbajador(f),
+    asignado_at: new Date().toISOString(),
+    comentarios_log: [{ texto: 'Asignado por Jorge para la venta del DVT (ficha '+f.folio+' del Generador de fichas).', fecha: todayISO() }]
+  });
+  if(error) return error.message;
+  const r = await client.from('fichas_generador').update({ asignado_a: embId }).eq('id', f.id);
+  return r.error ? 'se creó el contacto, pero no se marcó la ficha ('+r.error.message+')' : null;
+}
+async function fgReasignar(id, embId){
+  const f = fichas.find(x=>x.id===id), c = fgAsignacion(f), e = perfiles.find(p=>p.id===embId);
+  const antes = nombrePerfil(c.created_by), despues = e ? (e.nombre||'') : '';
+  if(!confirm('¿Reasignar la ficha '+f.folio+' de '+antes+' a '+despues+'?\n\nDeja de aparecer en el panel de '+antes+' y aparece en el de '+despues+' con todas las notas.')){ renderFichas(); return; }
+  const log = segNotas(c).concat([{ texto: 'Reasignado de '+antes+' a '+despues+'.', fecha: todayISO() }]);
+  const { error } = await client.from('prospectos').update({ created_by: embId, comentarios_log: log, asignado_at: new Date().toISOString() }).eq('id', c.id);
+  if(error){ alert('No se pudo reasignar: '+error.message); }
+  else { const r = await client.from('fichas_generador').update({ asignado_a: embId }).eq('id', id); if(r.error) alert('Se reasignó el contacto, pero no se marcó la ficha: '+r.error.message); }
+  await loadAll(); renderAll();
+}
+async function fgQuitar(id){
+  const f = fichas.find(x=>x.id===id), c = fgAsignacion(f);
+  if(!confirm('¿Quitar la ficha '+f.folio+' a '+nombrePerfil(c.created_by)+'?\n\nDeja de aparecer en su panel y se borran sus notas de este contacto. Si quieres pasarla a otro embajador, mejor usa «reasignar a…».')) return;
+  const { data: docs } = await client.storage.from('asignaciones').list(c.id, { limit: 100 });
+  if(docs && docs.length) await client.storage.from('asignaciones').remove(docs.map(x=>c.id+'/'+x.name));
+  const { error } = await client.from('prospectos').delete().eq('id', c.id);
+  if(error){ alert('No se pudo quitar: '+error.message); }
+  else { const r = await client.from('fichas_generador').update({ asignado_a: null }).eq('id', id); if(r.error) alert('Se quitó el contacto, pero no se desmarcó la ficha: '+r.error.message); }
+  await loadAll(); renderAll();
+}
+
+// ── Pasar a terrenos registrados: sube el contorno como KML y copia los datos con folio propio ──
+function fgKML(f){
+  const xmlEsc = t=>String(t||'').replace(/[<>&]/g, ch=>({ '<':'&lt;', '>':'&gt;', '&':'&amp;' }[ch]));
+  const polis = fgAnillos(f.poligono_geojson).map(r=>'<Polygon><outerBoundaryIs><LinearRing><coordinates>'+r.map(c=>c[0]+','+c[1]+',0').join(' ')+'</coordinates></LinearRing></outerBoundaryIs></Polygon>');
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>'+xmlEsc(f.folio)+'</name><Placemark><name>'+xmlEsc(f.nombre_terreno||f.folio)+'</name>'+
+    (polis.length>1 ? '<MultiGeometry>'+polis.join('')+'</MultiGeometry>' : polis.join(''))+'</Placemark></Document></kml>';
+}
+async function fgPasarATerrenos(id){
+  const f = fichas.find(x=>x.id===id);
+  if(!confirm('¿Pasar la ficha '+f.folio+' a terrenos registrados?\n\nSe crea un registro nuevo con folio propio, con el contorno del terreno. La ficha se queda aquí, marcada como «en terrenos registrados».')) return;
+  const btn = document.getElementById('fg-pasar-'+id); if(btn){ btn.disabled = true; btn.textContent = 'pasando…'; }
+  const tid = crypto.randomUUID(), path = tid+'/terreno.kml';
+  let kmz = null;
+  if(fgAnillos(f.poligono_geojson).length){
+    const up = await client.storage.from('kmz-terrenos').upload(path, new Blob([fgKML(f)], { type:'application/vnd.google-earth.kml+xml' }), { contentType:'application/vnd.google-earth.kml+xml' });
+    if(up.error){ alert('No se pudo subir el contorno: '+up.error.message); renderFichas(); return; }
+    kmz = path;
+  }
+  const { data, error } = await client.rpc('pasar_ficha_a_terrenos', { p_id: id, p_terreno_id: tid, p_kmz_path: kmz });
+  if(error){
+    if(kmz) await client.storage.from('kmz-terrenos').remove([kmz]);
+    alert('No se pudo pasar a terrenos: '+error.message+(/function|pasar_ficha/.test(error.message) ? '\n\nFalta correr el SQL v2.22.' : ''));
+    renderFichas(); return;
+  }
+  await loadAll(); renderAll();
+  alert('Listo: la ficha '+f.folio+' ya está en Terrenos con el folio '+data+'.');
 }
 
 document.querySelectorAll('.tab').forEach(btn=>{

@@ -207,7 +207,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="kpi-embajador.js?v=20261214c"></script>
+<script src="kpi-embajador.js?v=20261216a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -543,7 +543,7 @@ async function pintarDocsEnvio(c){
       (envioEstado(c.id).docs ? ' <span class="stat-sub" style="display:inline;color:var(--moss);">· últimos enviados el '+escH(segFecha(envioEstado(c.id).docs))+'</span>' : '')+'</p>'+
     (docsLista.length ? docsLista.map(f=>'<label style="display:block;font-weight:normal;margin:3px 0;"><input type="checkbox" value="'+f.id+'" style="width:auto;margin-right:8px;">'+escH(f.label)+'</label>').join('')
       : '<p class="stat-sub">Aún no hay documentos disponibles. Avísale a Jorge.</p>')+
-    (!c.apto_pdf ? '<p class="stat-sub" style="margin:4px 0 0;color:var(--rust);">El Terreno apto de este terreno aún no está listo. Cuando Jorge lo genere, aparece aquí.</p>' : '')+
+    (!c.apto_pdf && !c.ficha_id ? '<p class="stat-sub" style="margin:4px 0 0;color:var(--rust);">El Terreno apto de este terreno aún no está listo. Cuando Jorge lo genere, aparece aquí.</p>' : '')+
     '<p style="margin:10px 0 0;"><button class="action" id="docs-btn" style="width:auto;">2 · enviar documentos</button></p>'+
     '<p class="stat-sub" id="docs-info" style="margin:6px 0 0;"></p>';
   dd.querySelectorAll('input[type=checkbox]').forEach(x=>x.addEventListener('change', docsActualizar));
@@ -592,7 +592,7 @@ async function verTerreno(id){
   }
   const dig = String(c.telefono||'').replace(/\D/g,'').slice(-10);
   box.innerHTML = '<div style="background:var(--paper-card);color:var(--ink);max-width:680px;width:100%;max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:20px;">'+
-    '<p style="margin:0 0 10px;"><strong>Terreno '+escH(c.terreno_folio||'')+'</strong> · asignado para la venta del DVT</p>'+
+    '<p style="margin:0 0 10px;"><strong>'+(c.ficha_id ? 'Ficha ' : 'Terreno ')+escH(c.terreno_folio||'')+'</strong> · asignado para la venta del DVT</p>'+
     (dig.length===10 ? '<p style="margin:0 0 12px;"><a href="https://wa.me/52'+dig+'" target="_blank" rel="noopener" class="wa-btn">Contactar por WhatsApp</a></p>' : '')+
     '<div id="terreno-ficha"></div>'+
     '<p style="margin:16px 0 6px;"><strong>Archivos del terreno</strong></p><div id="terreno-archivos" class="stat-sub">Cargando…</div>'+
@@ -639,7 +639,16 @@ async function verTerreno(id){
   await pintarDocsEnvio(c);
   fbox.appendChild(pre);
   const pinta = (el, lista, bucket)=>{ document.getElementById(el).innerHTML = lista.length ? lista.map(f=>'<p style="margin:3px 0;"><a href="#" style="color:var(--moss)" data-b="'+bucket+'" data-p="'+escH(f.path)+'" data-n="'+escH(f.nombre)+'" onclick="descargar(this.dataset.b,this.dataset.p,this.dataset.n);return false;">'+escH(f.nombre)+'</a></p>').join('') : 'Ninguno por ahora.'; };
-  if(c.terreno_id){ try{ pinta('terreno-archivos', await listarTodo('kmz-terrenos', c.terreno_id), 'kmz-terrenos'); }catch(e){ document.getElementById('terreno-archivos').textContent = 'No se pudieron leer.'; } }
+  if(c.ficha_id){
+    try{
+      const { data: fr } = await client.from('fichas_generador').select('folio, fotos, archivo_kmz, archivo_cuadro').eq('id', c.ficha_id).maybeSingle();
+      const arch = fr ? (fr.fotos||[]).map((p,i)=>({ path:p, nombre:'Foto '+(i+1)+'.'+(p.split('.').pop()||'jpg') }))
+        .concat(fr.archivo_kmz ? [{ path:fr.archivo_kmz, nombre:fr.folio+'.'+(fr.archivo_kmz.split('.').pop()||'kmz') }] : [])
+        .concat(fr.archivo_cuadro ? [{ path:fr.archivo_cuadro, nombre:'Cuadro de construcción.'+(fr.archivo_cuadro.split('.').pop()||'jpg') }] : []) : [];
+      pinta('terreno-archivos', arch, 'fichas-generador');
+    }catch(e){ document.getElementById('terreno-archivos').textContent = 'No se pudieron leer.'; }
+  }
+  else if(c.terreno_id){ try{ pinta('terreno-archivos', await listarTodo('kmz-terrenos', c.terreno_id), 'kmz-terrenos'); }catch(e){ document.getElementById('terreno-archivos').textContent = 'No se pudieron leer.'; } }
   else document.getElementById('terreno-archivos').textContent = 'Ninguno.';
   try{ pinta('asig-docs', await listarTodo('asignaciones', c.id), 'asignaciones'); }catch(e){ document.getElementById('asig-docs').textContent = 'No se pudieron leer.'; }
 }
