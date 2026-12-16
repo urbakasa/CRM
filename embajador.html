@@ -607,7 +607,7 @@ async function verTerreno(id){
   const ms = msj.indexOf('—— Cuando conteste ——');
   if(ms >= 0){ seg = msj.slice(ms + '—— Cuando conteste ——'.length).trim(); msj = msj.slice(0, ms).trim(); }
   const yo = (sesionNombreCompleto || sesionNombre).replace(/\s+embajador(a)?\s*$/i,'').trim();
-  if(msj && yo) msj = msj.replace('[nombre]', yo).replace(/te escribe [^,\n]+, del equipo de Urbakasa/, 'te escribe ' + yo + ', del equipo de Urbakasa');
+  if(msj && yo) msj = msj.replace('[primer nombre]', yo.split(/\s+/)[0]).replace('[nombre]', yo).replace(/te escribe [^,\n]+, del equipo de Urbakasa/, 'te escribe ' + yo + ', del equipo de Urbakasa');
   const fbox = document.getElementById('terreno-ficha');
   const pre = document.createElement('pre');
   pre.style.cssText = 'white-space:pre-wrap;margin:0;font:13px/1.55 inherit;font-family:inherit;';
