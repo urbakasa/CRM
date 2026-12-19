@@ -5635,11 +5635,16 @@ function alIr(id){
 }
 
 // ── Mensaje para que un aliado de alta manual complete su registro (propuesta del 19 dic 2026) ──
+function alPrimerNombre(n){
+  // salta títulos: Lic. Ing. Arq. Dr. Mtro. C.P., etc.
+  const ws = String(n||'').trim().split(/\s+/).filter(w=>!/^(lic|licda|ing|arq|dr|dra|mtro|mtra|c\.?p|cp|sr|sra|not)\.?$/i.test(w));
+  return primerNombre(ws.join(' '));
+}
 function alMensajeRegistro(a){
-  const nom = primerNombre(a.nombre_contacto);
-  return 'Hola' + (nom ? ', '+nom : '') + '. Soy Jorge, de Urbakasa.\n\n' +
+  const nom = alPrimerNombre(a.nombre_contacto);
+  return 'Qué tal' + (nom ? ', '+nom : '') + '.\nCon el gusto de saludarte.\n' +
     'Para tenerte en nuestro padrón de aliados, te pido completar tu registro aquí: https://urbakasa.com/registro-aliado\n' +
-    'Ahí mismo aceptas el aviso de privacidad. Cualquier duda, estoy a la orden.';
+    'Ahí mismo aceptas el aviso de privacidad. Cualquier pregunta, estoy a la orden.';
 }
 
 async function alGuardar(id, cambios, msjError){
