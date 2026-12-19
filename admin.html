@@ -239,6 +239,27 @@
   .fg-fotos a img{width:132px;height:96px;object-fit:cover;border-radius:4px;border:1px solid var(--line);display:block;}
   .fg-wa{display:inline-block;background:var(--moss);color:#101012!important;border-radius:3px;padding:4px 10px;font-size:12.5px;font-weight:600;text-decoration:none;}
   .fg-wa.off{background:transparent;color:var(--ink-soft)!important;border:1px dashed var(--line);font-weight:normal;cursor:not-allowed;}
+
+  /* ── Aliados (19 dic 2026): misma tarjeta que Generador de fichas ── */
+  #aliados-body .aviso-item{font-size:13.5px;line-height:1.5;margin:0 0 22px;padding:0 18px 14px!important;border:1px solid var(--line);border-radius:6px;overflow:hidden;}
+  #aliados-body .stat-sub{font-size:13px;}
+  #aliados-body .edit-link,#aliados-body .trc-grp .del{font-size:12.5px;}
+  #aliados-body .tr-chip{font-size:10.5px;padding:3px 8px;}
+  #aliados-body .tr-folio{font-size:15px;}
+  #aliados-body .trc-nombre{font-size:15px;}
+  #aliados-body .trc-grp select{font-size:12.5px;padding:4px 26px 4px 8px;height:30px;min-width:0;width:auto;}
+  #aliados-body .trc-head{margin:0 -18px 12px;padding:10px 18px 9px;background:linear-gradient(90deg,rgba(201,168,76,.20),rgba(201,168,76,.05));border-top:4px solid var(--brass);border-bottom:1px solid rgba(201,168,76,.35);}
+  #aliados-body .aviso-item.tr-asignado .trc-head{background:linear-gradient(90deg,rgba(143,191,143,.20),rgba(143,191,143,.05));border-top-color:var(--moss);border-bottom-color:rgba(143,191,143,.35);}
+  #aliados-body .aviso-item.fg-descartada{opacity:.62;}
+  #aliados-body .aviso-item.fg-descartada .trc-head{background:rgba(255,255,255,.04);border-top-color:var(--line);border-bottom-color:var(--line);}
+  #aliados-body .trc-col .edit-link{display:inline;padding:0 0 0 6px;margin:0;}
+  #aliados-body .trc-col label.edit-link{text-transform:none;letter-spacing:0;}
+  .al-chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:3px 0;text-transform:none;letter-spacing:0;color:var(--ink);}
+  .al-chk input{width:auto;margin-top:3px;}
+  .al-giros{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 18px;}
+  .al-servs{margin-left:22px;}
+  .al-servs .al-chk{color:var(--ink-soft);}
+  .al-edos{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 14px;}
 </style>
 </head>
 <body>
@@ -262,6 +283,7 @@
     <button class="tab" data-tab="avisos">Avisos</button>
     <button class="tab" data-tab="terrenos">Terrenos<span id="terrenos-badge"></span></button>
     <button class="tab" data-tab="fichas">Generador de fichas<span id="fg-badge"></span></button>
+    <button class="tab" data-tab="aliados">Aliados<span id="al-badge"></span></button>
     <button class="tab" data-tab="requerimientos">Requerimientos<span id="rq-badge"></span></button>
     <button class="tab" data-tab="activos">Activos publicados</button>
     <button class="tab" data-tab="historial">Historial</button>
@@ -657,6 +679,29 @@
     </div>
   </div>
 
+  <div class="panel" id="panel-aliados">
+    <div class="card">
+      <h3>Padrón de <em>aliados</em></h3>
+      <p class="stat-sub" style="margin:0 0 12px;">Despachos, empresas y profesionales de servicios complementarios. Solo tú lo ves. Registrarse no los hace aliados: solo los aprobados se recomiendan con clientes.</p>
+      <div class="grid3" id="al-resumen" style="margin-bottom:14px;"></div>
+      <button onclick="alAbrirForm(null)" style="margin:0 0 14px;">+ Agregar aliado</button>
+      <div id="al-form"></div>
+      <div class="sort-controls">
+        <label style="margin:0;">Giro</label><select id="al-giro" onchange="renderAliados()"><option value="">todos</option><option value="construccion">Construcción y urbanización</option><option value="arquitectura">Arquitectura y proyecto</option><option value="legal_notarial">Legal y notarial</option><option value="uso_suelo">Uso de suelo y factibilidad</option><option value="fiscal_contable">Fiscal y contable</option><option value="financiera">Consultoría financiera y estratégica</option><option value="ingenieria">Topografía, ingeniería y estudios</option><option value="valuacion">Valuación</option><option value="otro">Otro servicio</option></select>
+        <label style="margin:0;">Servicio</label><select id="al-serv" onchange="renderAliados()"><option value="">todos</option></select>
+        <label style="margin:0;">Estado</label><select id="al-edo" onchange="renderAliados()"><option value="">todo México</option><option value="Aguascalientes">Aguascalientes</option><option value="Baja California">Baja California</option><option value="Baja California Sur">Baja California Sur</option><option value="Campeche">Campeche</option><option value="Chiapas">Chiapas</option><option value="Chihuahua">Chihuahua</option><option value="Ciudad de México">Ciudad de México</option><option value="Coahuila">Coahuila</option><option value="Colima">Colima</option><option value="Durango">Durango</option><option value="Estado de México">Estado de México</option><option value="Guanajuato">Guanajuato</option><option value="Guerrero">Guerrero</option><option value="Hidalgo">Hidalgo</option><option value="Jalisco">Jalisco</option><option value="Michoacán">Michoacán</option><option value="Morelos">Morelos</option><option value="Nayarit">Nayarit</option><option value="Nuevo León">Nuevo León</option><option value="Oaxaca">Oaxaca</option><option value="Puebla">Puebla</option><option value="Querétaro">Querétaro</option><option value="Quintana Roo">Quintana Roo</option><option value="San Luis Potosí">San Luis Potosí</option><option value="Sinaloa">Sinaloa</option><option value="Sonora">Sonora</option><option value="Tabasco">Tabasco</option><option value="Tamaulipas">Tamaulipas</option><option value="Tlaxcala">Tlaxcala</option><option value="Veracruz">Veracruz</option><option value="Yucatán">Yucatán</option><option value="Zacatecas">Zacatecas</option></select>
+        <label style="margin:0;">Revisión</label><select id="al-rev" onchange="renderAliados()"><option value="">todas</option><option value="nuevo">Nuevo</option><option value="en_revision">En revisión</option><option value="aprobado">Aprobado</option><option value="inactivo">Inactivo</option><option value="descartado">Descartado</option></select>
+        <label style="margin:0;">Permisos</label><select id="al-perm" onchange="renderAliados()"><option value="">todos</option><option value="puede">se puede recomendar ya</option><option value="recomendar">autoriza recomendarlo</option><option value="referidos">quiere referirnos clientes</option><option value="aviso">aviso de privacidad pendiente</option></select>
+        <label style="margin:0;">Origen</label><select id="al-origen" onchange="renderAliados()"><option value="">todos</option><option value="registro-aliado">página</option><option value="manual">alta manual</option></select>
+        <input id="al-buscar" placeholder="Buscar folio, nombre, teléfono o correo" style="width:250px;" oninput="renderAliados()">
+      </div>
+      <p class="stat-sub" style="margin:0 0 8px;">Al filtrar por estado también salen los aliados que dan servicio en todo México.</p>
+      <p class="stat-sub" id="al-conteo" style="margin:0 0 8px;"></p>
+      <div id="aliados-body"></div>
+      <p class="empty" id="aliados-empty" style="display:none;">Aún no hay aliados.</p>
+    </div>
+  </div>
+
   <div class="panel" id="panel-requerimientos">
     <div class="card">
       <p class="stat-sub">Requerimientos registrados en urbakasa.com/registro-requerimiento. Plazo de respuesta al cliente: máximo 2 días hábiles. El cruce con terrenos es solo para ti; nunca se avisa a nadie automáticamente.</p>
@@ -843,7 +888,7 @@ async function logout(){
 }
 
 async function loadAll(){
-  const [p, c, pf, av, lw, tr, rq, cfg, pq, fg] = await Promise.all([
+  const [p, c, pf, av, lw, tr, rq, cfg, pq, fg, al, alr] = await Promise.all([
     client.from('prospectos').select('*').order('fecha', { ascending: false }),
     client.from('cobros').select('*').order('fecha', { ascending: false }),
     client.from('perfiles').select('*').order('rol'),
@@ -853,7 +898,9 @@ async function loadAll(){
     client.from('requerimientos').select('*').order('created_at', { ascending: false }),
     client.from('crm_config').select('*'),
     client.from('preguntas_clientes').select('*').order('created_at', { ascending: false }),
-    client.from('fichas_generador').select('*').order('creado', { ascending: false })
+    client.from('fichas_generador').select('*').order('creado', { ascending: false }),
+    client.from('aliados').select('*').order('creado', { ascending: false }),
+    client.from('aliados_referidos').select('*').order('creado', { ascending: false })
   ]);
   terrenos = tr.data || [];
   terrenosError = tr.error ? tr.error.message : null;
@@ -863,6 +910,9 @@ async function loadAll(){
   preguntas = (pq && pq.data) || [];
   fichas = (fg && fg.data) || [];
   fichasError = fg && fg.error ? fg.error.message : null;
+  aliados = (al && al.data) || [];
+  aliadosRef = (alr && alr.data) || [];
+  aliadosError = al && al.error ? al.error.message : null;
   prospectos = p.data || [];
   cobros = c.data || [];
   perfiles = pf.data || [];
@@ -995,6 +1045,7 @@ function renderAll(){
   renderLeadsWeb();
   renderTerrenos();
   renderFichas();
+  renderAliados();
   renderRequerimientos();
   renderPreguntasResumen();
   renderHistorial();
@@ -5423,6 +5474,382 @@ async function fgPasarATerrenos(id){
   }
   await loadAll(); renderAll();
   alert('Listo: la ficha '+f.folio+' ya está en Terrenos con el folio '+data+'.');
+}
+
+// ═════════════ Aliados (19 dic 2026) ═════════════
+// Padrón de aliados: tablas aliados y aliados_referidos (solo administrador). Archivos en el bucket privado aliados-registro.
+let aliados = [], aliadosRef = [], aliadosError = null;
+const AL_GIROS = [['construccion','Construcción y urbanización'],['arquitectura','Arquitectura y proyecto'],['legal_notarial','Legal y notarial'],['uso_suelo','Uso de suelo y factibilidad'],['fiscal_contable','Fiscal y contable'],['financiera','Consultoría financiera y estratégica'],['ingenieria','Topografía, ingeniería y estudios'],['valuacion','Valuación'],['otro','Otro servicio']];
+const AL_SERV = {
+  construccion:[['naves_industriales','Naves industriales'],['vivienda','Vivienda'],['urbanizacion','Urbanización']],
+  arquitectura:[['proyecto_arquitectonico','Proyecto arquitectónico'],['proyecto_urbano_lotificacion','Proyecto urbano y lotificación'],['licencias_construccion','Licencias de construcción']],
+  legal_notarial:[['notaria_escrituras','Notaría y escrituras'],['sucesiones_intestados','Sucesiones e intestados'],['derecho_agrario_ejidal','Derecho agrario y ejidal'],['contratos','Contratos']],
+  uso_suelo:[['cambio_uso_suelo','Cambio de uso de suelo'],['factibilidades','Factibilidades de agua, energía y urbana']],
+  fiscal_contable:[['impuestos_operacion','Impuestos de la operación'],['facturacion','Facturación'],['estructura_fiscal','Estructura fiscal']],
+  financiera:[['evaluacion_proyectos','Evaluación de proyectos'],['analisis_negocio','Análisis de negocio']],
+  ingenieria:[['topografia','Levantamiento topográfico'],['mecanica_suelos','Mecánica de suelos'],['estudios_hidrologicos','Estudios hidrológicos'],['impacto_ambiental','Impacto ambiental']],
+  valuacion:[['avaluos','Avalúos']]
+};
+const AL_ESTADOS = ['Aguascalientes','Baja California','Baja California Sur','Campeche','Chiapas','Chihuahua','Ciudad de México','Coahuila','Colima','Durango','Estado de México','Guanajuato','Guerrero','Hidalgo','Jalisco','Michoacán','Morelos','Nayarit','Nuevo León','Oaxaca','Puebla','Querétaro','Quintana Roo','San Luis Potosí','Sinaloa','Sonora','Tabasco','Tamaulipas','Tlaxcala','Veracruz','Yucatán','Zacatecas'];
+const AL_REV = [['nuevo','Nuevo'],['en_revision','En revisión'],['aprobado','Aprobado'],['inactivo','Inactivo'],['descartado','Descartado']];
+const AL_ANT = { menos_3:'menos de 3 años', '3_10':'3 a 10 años', mas_10:'más de 10 años' };
+const AL_REF_SENT = { urbakasa_a_aliado:'Urbakasa → aliado', aliado_a_urbakasa:'Aliado → Urbakasa' };
+const AL_REF_EST = [['presentado','Presentado'],['en_proceso','En proceso'],['cerrado','Cerrado'],['no_avanzo','No avanzó']];
+const alGiro = k=>(AL_GIROS.find(g=>g[0]===k)||[k,k])[1];
+const alServ = k=>{ for(const g in AL_SERV){ const s = AL_SERV[g].find(x=>x[0]===k); if(s) return s[1]; } return k; };
+const alRev = k=>(AL_REV.find(x=>x[0]===k)||[k,k])[1];
+const alNombre = a=>a.tipo_persona==='empresa' && a.empresa ? a.empresa : a.nombre_contacto;
+const alPuedeRecomendar = a=>a.estado_revision==='aprobado' && a.ok_recomendar;
+const alAvisoPendiente = a=>!a.ok_privacidad;
+
+function aliadosFiltrados(){
+  const v = id=>(document.getElementById(id)||{}).value || '';
+  const giro = v('al-giro'), serv = v('al-serv'), edo = v('al-edo'), rev = v('al-rev'), perm = v('al-perm'), org = v('al-origen');
+  const q = v('al-buscar').trim().toLowerCase();
+  return aliados.filter(a=>{
+    if(giro && !(a.giros||[]).includes(giro)) return false;
+    if(serv && !(a.servicios||[]).includes(serv)) return false;
+    if(edo && !(a.estados||[]).includes(edo) && !(a.estados||[]).includes('Todo México')) return false;
+    if(rev && a.estado_revision!==rev) return false;
+    if(perm==='recomendar' && !a.ok_recomendar) return false;
+    if(perm==='referidos' && !a.ok_referidos) return false;
+    if(perm==='puede' && !alPuedeRecomendar(a)) return false;
+    if(perm==='aviso' && !alAvisoPendiente(a)) return false;
+    if(org && a.origen!==org) return false;
+    if(q && ![a.folio, a.empresa, a.nombre_contacto, a.telefono, a.correo, a.descripcion, a.servicios_otro].join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function renderAliados(){
+  const body = document.getElementById('aliados-body'), empty = document.getElementById('aliados-empty');
+  if(!body) return;
+  const nuevos = aliados.filter(a=>a.estado_revision==='nuevo').length;
+  document.getElementById('al-badge').textContent = nuevos ? ' ('+nuevos+')' : '';
+  document.getElementById('al-resumen').innerHTML =
+    '<div><p class="stat-label">Nuevos sin revisar</p><p class="stat-val">'+nuevos+'</p></div>'+
+    '<div><p class="stat-label">Aprobados</p><p class="stat-val">'+aliados.filter(a=>a.estado_revision==='aprobado').length+'</p></div>'+
+    '<div><p class="stat-label">Referidos registrados</p><p class="stat-val">'+aliadosRef.length+'</p></div>';
+  // servicio depende del giro elegido
+  const giro = document.getElementById('al-giro').value, servEl = document.getElementById('al-serv'), act = servEl.value;
+  const lista = giro ? (AL_SERV[giro]||[]) : Object.keys(AL_SERV).reduce((a,g)=>a.concat(AL_SERV[g]), []);
+  servEl.innerHTML = '<option value="">todos</option>' + lista.map(s=>'<option value="'+s[0]+'">'+esc(s[1])+'</option>').join('');
+  servEl.value = lista.some(s=>s[0]===act) ? act : '';
+  body.innerHTML = '';
+  if(aliadosError){
+    empty.style.display = 'block';
+    empty.textContent = 'No se pudo leer el padrón ('+aliadosError+'). Revisa que ya corriste el SQL v2.23 en Supabase.';
+    document.getElementById('al-conteo').textContent = '';
+    return;
+  }
+  const fl = aliadosFiltrados();
+  document.getElementById('al-conteo').textContent = fl.length===aliados.length ? 'Mostrando los '+fl.length+' aliados' : 'Mostrando '+fl.length+' de '+aliados.length+' aliados';
+  if(!fl.length){ empty.style.display = 'block'; empty.textContent = aliados.length ? 'Ningún aliado coincide con estos filtros.' : 'Aún no hay aliados. Usa «Agregar aliado» para los que ya trabajan con Urbakasa.'; return; }
+  empty.style.display = 'none';
+  fl.forEach(a=>body.appendChild(alTarjeta(a)));
+}
+
+function alTarjeta(a){
+  const div = document.createElement('div');
+  div.className = 'aviso-item' + (a.estado_revision==='aprobado' ? ' tr-asignado' : '') + (['descartado','inactivo'].includes(a.estado_revision) ? ' fg-descartada' : '');
+  div.id = 'al-card-'+a.id;
+  const g = (t, html)=>html ? '<div class="trc-grp"><span class="trc-grp-t">'+t+'</span>'+html+'</div>' : '';
+  const dup = a.posible_duplicado ? aliados.find(x=>x.folio===a.posible_duplicado) : null;
+  const dupDe = aliados.filter(x=>x.posible_duplicado===a.folio);
+  const enLinea = alAvisoPendiente(a) ? [dup].concat(dupDe).find(x=>x && x.origen==='registro-aliado' && x.ok_privacidad) : null;
+  const tel = fgDig(a.telefono);
+  const refs = aliadosRef.filter(r=>r.aliado_id===a.id);
+  const bit = Array.isArray(a.bitacora) ? a.bitacora : [];
+  const perm = (ok, txt)=>'<span class="'+(ok?'si':'no')+'">'+(ok?'✓ ':'')+txt+'</span>';
+  const linea1 = '<span class="tr-folio">'+esc(a.folio)+'</span>'+
+    '<span class="tr-chip'+(a.estado_revision==='nuevo'?' nuevo':(a.estado_revision==='aprobado'?' ok':''))+'">'+esc(alRev(a.estado_revision))+'</span>'+
+    (a.origen==='manual' ? '<span class="tr-chip">alta manual</span>' : '')+
+    (alAvisoPendiente(a) ? '<span class="tr-chip nuevo">aviso de privacidad pendiente</span>' : '')+
+    (a.posible_duplicado || dupDe.length ? '<span class="tr-chip nuevo">posible duplicado</span>' : '');
+  const linea2 = '<span class="aviso-fecha">'+esc(fgFecha(a.creado))+' · '+(a.tipo_persona==='empresa' ? 'Empresa' : 'Profesional independiente')+(a.antiguedad ? ' · '+esc(AL_ANT[a.antiguedad]||'') : '')+'</span>';
+  const giros = (a.giros||[]).map(x=>'<span class="tr-chip" style="margin:0 4px 4px 0;">'+esc(alGiro(x))+'</span>').join('');
+  const serv = (a.servicios||[]).map(alServ).concat(a.servicios_otro ? ['Otro: '+a.servicios_otro] : []);
+  const estadoSel = '<select onchange="alCambiarEstado(\''+a.id+'\', this.value)">'+AL_REV.map(e=>'<option value="'+e[0]+'"'+(e[0]===a.estado_revision?' selected':'')+'>'+esc(e[1])+'</option>').join('')+'</select>';
+  const contacto = (a.ok_contacto && tel.length===10
+      ? '<a class="fg-wa" href="https://wa.me/52'+tel+'" target="_blank" rel="noopener">WhatsApp</a> <a class="edit-link" href="tel:+52'+tel+'">llamar</a>'
+      : '<span class="fg-wa off">Sin permiso de contacto</span>')+
+    (a.correo ? ' <a class="edit-link" href="mailto:'+esc(a.correo)+'">correo</a>' : '')+
+    (alAvisoPendiente(a) && tel.length===10 ? ' <a class="edit-link" href="https://wa.me/52'+tel+'?text='+encodeURIComponent(alMensajeRegistro(a))+'" target="_blank" rel="noopener">enviar enlace de registro</a>' : '');
+  const rec = alPuedeRecomendar(a)
+    ? '<button class="edit-link tr-copiar" id="al-rec-'+a.id+'" onclick="alRecomendar(\''+a.id+'\')">recomendar a un cliente</button>'
+    : '<span class="fg-wa off" title="'+(a.estado_revision!=='aprobado' ? 'Solo se recomiendan aliados aprobados' : 'El aliado no autorizó que demos su contacto')+'">Sin autorización para recomendarlo</span>';
+  const archivos = (a.archivo_presentacion ? '<button class="edit-link" onclick="alArchivo(\''+a.id+'\',\'presentacion\')">presentación</button>' : '')+
+    (a.archivo_cv ? '<button class="edit-link" onclick="alArchivo(\''+a.id+'\',\'cv\')">'+(a.tipo_persona==='empresa' ? 'semblanza / CV' : 'CV')+'</button>' : '')+
+    ((a.fotos||[]).length ? '<button class="edit-link" onclick="alFotos(\''+a.id+'\')">fotos ('+a.fotos.length+')</button>' : '');
+  div.innerHTML =
+    '<div class="trc-head"><p style="margin:0 0 2px;">'+linea1+'</p><p style="margin:0;">'+linea2+'</p></div>'+
+    '<div class="trc-cols">'+
+      '<div class="trc-col"><p class="trc-h">Aliado</p>'+
+        '<p class="trc-nombre" style="margin:0 0 2px;"><strong>'+esc(alNombre(a))+'</strong></p>'+
+        '<p class="stat-sub" style="margin:2px 0;">'+(a.tipo_persona==='empresa' ? esc(a.nombre_contacto)+(a.cargo ? ' ('+esc(a.cargo)+')' : '')+' · ' : (a.cargo ? esc(a.cargo)+' · ' : ''))+(tel.length===10 ? trTel(tel) : esc(a.telefono||''))+' · '+esc(a.correo||'')+'</p>'+
+        (a.sitio_web ? '<p class="stat-sub" style="margin:2px 0;"><a class="edit-link" style="padding:0;" href="'+esc(/^https?:\/\//i.test(a.sitio_web) ? a.sitio_web : 'https://'+a.sitio_web)+'" target="_blank" rel="noopener">'+esc(a.sitio_web)+'</a></p>' : '')+
+        '<div style="margin:8px 0 2px;">'+giros+'</div>'+
+        (serv.length ? '<p class="stat-sub" style="margin:2px 0;color:var(--ink);">'+serv.map(esc).join(' · ')+'</p>' : '')+
+        '<p class="stat-sub" style="margin:2px 0;">Da servicio en: '+esc((a.estados||[]).join(', '))+'</p>'+
+        (a.descripcion ? '<p class="stat-sub" style="margin:4px 0;white-space:pre-wrap;">'+esc(a.descripcion)+'</p>' : '')+
+        (a.comision_ofrecida ? '<p class="stat-sub" style="margin:4px 0;color:var(--brass);">Comisión que ofrece por cliente referido: '+esc(a.comision_ofrecida)+'</p>' : '')+
+        '<div class="fg-perms">'+perm(a.ok_recomendar,'recomendarlo')+perm(a.ok_referidos,'referirnos clientes')+perm(a.ok_privacidad,'aviso de privacidad')+(a.permisos_en_directo ? '<span class="stat-sub" style="margin:0;">(permisos acordados en directo)</span>' : '')+'</div>'+
+        (dup ? '<p class="fg-alerta">Posible duplicado de <button class="edit-link" style="display:inline;padding:0;color:var(--rust);text-decoration:underline;" onclick="alIr(\''+dup.id+'\')">'+esc(dup.folio)+'</button>. Se conservan los dos; decide tú.</p>' : '')+
+        (dupDe.length ? '<p class="fg-alerta">Otros registros parecidos: '+dupDe.map(x=>'<button class="edit-link" style="display:inline;padding:0;color:var(--rust);text-decoration:underline;" onclick="alIr(\''+x.id+'\')">'+esc(x.folio)+'</button>').join(', ')+'</p>' : '')+
+        (enLinea ? '<p class="fg-sug">Ya se registró en línea como <strong>'+esc(enLinea.folio)+'</strong> y aceptó el aviso. <button class="edit-link" onclick="alAvisoAceptado(\''+a.id+'\',\''+enLinea.id+'\')">dar por aceptado aquí</button></p>' : '')+
+        '<div id="al-notas-'+a.id+'"><p class="stat-sub" style="margin:6px 0 0;">'+(a.notas ? 'Notas internas: '+esc(a.notas) : '<em>Sin notas internas</em>')+'</p></div>'+
+      '</div>'+
+      '<div class="trc-col"><p class="trc-h">Relación con Urbakasa</p>'+
+        (a.revisado_at ? '<p class="stat-sub" style="margin:0 0 6px;">'+(a.estado_revision==='descartado' ? 'Descartado' : 'Revisado')+' por '+esc(nombrePerfil(a.revisado_por))+' el '+esc(fgFecha(a.revisado_at))+'</p>' : '')+
+        (a.estado_revision==='descartado' && a.motivo_descarte ? '<p class="fg-alerta">Motivo: '+esc(a.motivo_descarte)+'</p>' : '')+
+        '<div id="al-com-'+a.id+'"><p class="stat-sub" style="margin:2px 0;">Comisión que le ofrece Urbakasa: '+(a.comision_acordada ? '<strong style="color:var(--ink);">'+esc(a.comision_acordada)+'</strong>' : '<em>sin definir</em>')+' <button class="edit-link" onclick="alEditarComision(\''+a.id+'\')">editar</button></p></div>'+
+        '<p class="stat-sub" style="margin:2px 0;">Carta de aceptación: '+(a.carta_aceptacion ? '<button class="edit-link" style="padding:0;" onclick="alArchivo(\''+a.id+'\',\'carta\')">ver carta</button>'+(a.carta_enviada_at ? ' · enviada el '+esc(fgFecha(a.carta_enviada_at+'T12:00:00')) : '') : '<em>sin carta</em>')+
+          ' <label class="edit-link" style="cursor:pointer;">'+(a.carta_aceptacion ? 'reemplazar' : 'subir PDF')+'<input type="file" accept="application/pdf" style="display:none;" onchange="alSubirCarta(\''+a.id+'\', this)"></label></p>'+
+        '<details class="conv"'+(refs.length ? ' open' : '')+'><summary>referidos ('+refs.length+')</summary>'+
+          (refs.length ? refs.map(r=>'<div style="border-top:1px solid var(--line);padding:6px 0;font-size:13px;">'+
+              '<strong>'+esc(AL_REF_SENT[r.sentido]||r.sentido)+'</strong> · '+esc(r.cliente)+(r.servicio ? ' · '+esc(r.servicio) : '')+(r.folio_relacionado ? ' · '+esc(r.folio_relacionado) : '')+
+              '<br><span class="seg-meta">'+esc(fgFecha(r.creado))+'</span> '+
+              '<select style="width:auto;height:26px;font-size:12px;padding:2px 22px 2px 6px;" onchange="alRefEstatus(\''+r.id+'\', this.value)">'+AL_REF_EST.map(e=>'<option value="'+e[0]+'"'+(e[0]===r.estatus?' selected':'')+'>'+esc(e[1])+'</option>').join('')+'</select>'+
+              (r.comision_notas ? '<br><span class="stat-sub">Comisión: '+esc(r.comision_notas)+'</span>' : '')+'</div>').join('') : '<p class="stat-sub">Sin referidos todavía.</p>')+
+          '<button class="edit-link tr-copiar" onclick="alRefForm(\''+a.id+'\')">+ registrar referido</button><div id="al-ref-'+a.id+'"></div>'+
+        '</details>'+
+        '<details class="conv"><summary>bitácora ('+bit.length+')</summary>'+(bit.length ? '<p class="stat-sub" style="margin:6px 0;">'+bit.slice().reverse().map(b=>esc(fgFecha(b.fecha))+' · '+
+            (b.nota ? esc(b.nota)+(b.estado_a && !b.estado_de ? ' ('+esc(alRev(b.estado_a))+')' : '') : esc(alRev(b.estado_de))+' → '+esc(alRev(b.estado_a)))+
+            (b.motivo ? ' · motivo: '+esc(b.motivo) : '')+(b.por ? ' · por '+esc(nombrePerfil(b.por)) : '')).join('<br>')+'</p>' : '<p class="stat-sub">Sin cambios todavía.</p>')+'</details>'+
+      '</div>'+
+    '</div>'+
+    '<div class="trc-acc">'+
+      g('Estado', estadoSel)+
+      g('Contacto', contacto)+
+      g('Recomendar', rec)+
+      g('Archivos', archivos)+
+      g('Gestión', '<button class="edit-link" onclick="alAbrirForm(\''+a.id+'\')">editar datos</button><button class="edit-link" onclick="alEditarNotas(\''+a.id+'\')">'+(a.notas?'editar notas internas':'notas internas')+'</button>')+
+    '</div><div id="al-box-'+a.id+'"></div>';
+  return div;
+}
+function alIr(id){
+  ['al-giro','al-serv','al-edo','al-rev','al-perm','al-origen'].forEach(x=>{ const el = document.getElementById(x); if(el) el.value = ''; });
+  document.getElementById('al-buscar').value = '';
+  renderAliados();
+  const el = document.getElementById('al-card-'+id); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+// ── Mensaje para que un aliado de alta manual complete su registro (propuesta del 19 dic 2026) ──
+function alMensajeRegistro(a){
+  const nom = primerNombre(a.nombre_contacto);
+  return 'Hola' + (nom ? ', '+nom : '') + '. Soy Jorge, de Urbakasa.\n\n' +
+    'Para tenerte en nuestro padrón de aliados, te pido completar tu registro aquí: https://urbakasa.com/registro-aliado\n' +
+    'Ahí mismo aceptas el aviso de privacidad. Cualquier duda, estoy a la orden.';
+}
+
+async function alGuardar(id, cambios, msjError){
+  const { error } = await client.from('aliados').update(cambios).eq('id', id);
+  if(error) alert((msjError||'No se pudo guardar')+': '+error.message);
+  await loadAll(); renderAll();
+  return !error;
+}
+async function alCambiarEstado(id, estado){
+  const cambios = { estado_revision: estado };
+  if(estado==='descartado'){
+    const m = prompt('¿Por qué se descarta este aliado?');
+    if(!m || !m.trim()){ renderAliados(); return; }
+    cambios.motivo_descarte = m.trim();
+  }
+  await alGuardar(id, cambios, 'No se pudo cambiar el estado');
+}
+async function alAvisoAceptado(id, idEnLinea){
+  const x = aliados.find(a=>a.id===idEnLinea);
+  if(!confirm('¿Dar por aceptado el aviso de privacidad con el registro en línea '+x.folio+'?')) return;
+  await alGuardar(id, { ok_privacidad: true, ok_privacidad_at: x.ok_privacidad_at || x.creado }, 'No se pudo marcar');
+}
+function alEditarNotas(id){
+  const a = aliados.find(x=>x.id===id), box = document.getElementById('al-notas-'+id);
+  box.innerHTML = '<textarea id="al-notas-txt-'+id+'" style="margin-top:6px;" placeholder="Notas internas"></textarea>'+
+    '<button class="edit-link tr-copiar" onclick="alGuardar(\''+id+'\', { notas: document.getElementById(\'al-notas-txt-'+id+'\').value.trim() || null }, \'No se pudieron guardar las notas\')">guardar</button> <button class="edit-link" onclick="renderAliados()">cancelar</button>';
+  document.getElementById('al-notas-txt-'+id).value = a.notas || '';
+}
+function alEditarComision(id){
+  const a = aliados.find(x=>x.id===id), box = document.getElementById('al-com-'+id);
+  box.innerHTML = '<input id="al-com-txt-'+id+'" maxlength="300" placeholder="Ej. 10% de honorarios, en ambos sentidos" style="margin-top:4px;">'+
+    '<button class="edit-link tr-copiar" onclick="alGuardar(\''+id+'\', { comision_acordada: document.getElementById(\'al-com-txt-'+id+'\').value.trim() || null }, \'No se pudo guardar la comisión\')">guardar</button> <button class="edit-link" onclick="renderAliados()">cancelar</button>';
+  document.getElementById('al-com-txt-'+id).value = a.comision_acordada || '';
+}
+async function alSubirCarta(id, input){
+  const f = input.files && input.files[0]; if(!f) return;
+  if(f.type!=='application/pdf'){ alert('La carta debe ser PDF.'); return; }
+  if(f.size > 10*1024*1024){ alert('La carta pesa más de 10 MB.'); return; }
+  const fecha = prompt('¿Qué día se envió la carta? (AAAA-MM-DD)', todayISO());
+  if(fecha===null) return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(fecha)){ alert('Escribe la fecha como AAAA-MM-DD.'); return; }
+  const path = 'cartas/'+id+'/carta-'+Date.now()+'.pdf';
+  const up = await client.storage.from('aliados-registro').upload(path, f, { contentType:'application/pdf' });
+  if(up.error){ alert('No se pudo subir la carta: '+up.error.message); return; }
+  await alGuardar(id, { carta_aceptacion: path, carta_enviada_at: fecha }, 'Se subió la carta, pero no se guardó en el aliado');
+}
+
+// ── Archivos con URLs firmadas ──
+async function alArchivo(id, cual){
+  const a = aliados.find(x=>x.id===id);
+  const path = { presentacion: a.archivo_presentacion, cv: a.archivo_cv, carta: a.carta_aceptacion }[cual];
+  const { data, error } = await client.storage.from('aliados-registro').createSignedUrl(path, 300);
+  if(error || !data){ alert('No se pudo abrir el archivo: '+(error ? error.message : 'sin respuesta')); return; }
+  window.open(data.signedUrl, '_blank', 'noopener');
+}
+async function alFotos(id){
+  const a = aliados.find(x=>x.id===id), box = document.getElementById('al-box-'+id);
+  if(box.dataset.abierto==='fotos'){ box.innerHTML = ''; box.dataset.abierto = ''; return; }
+  box.dataset.abierto = 'fotos';
+  box.innerHTML = '<p class="stat-sub">Cargando fotos…</p>';
+  const { data, error } = await client.storage.from('aliados-registro').createSignedUrls(a.fotos, 600);
+  if(error || !data){ box.innerHTML = '<p class="fg-alerta">No se pudieron abrir las fotos: '+esc(error ? error.message : 'sin respuesta')+'</p>'; return; }
+  box.innerHTML = '<div class="fg-fotos">'+data.filter(d=>d.signedUrl).map(d=>'<a href="'+esc(d.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(d.signedUrl)+'" alt="trabajo del aliado" loading="lazy"></a>').join('')+'</div>';
+}
+
+// ── Recomendar a un cliente (solo aprobados con permiso) y referidos ──
+function alTarjetaContacto(a){
+  return ['*'+alNombre(a)+'*', (a.giros||[]).map(alGiro).join(' · '),
+    (a.servicios||[]).map(alServ).concat(a.servicios_otro ? [a.servicios_otro] : []).join(', '),
+    'Contacto: '+a.nombre_contacto+(a.cargo ? ' ('+a.cargo+')' : '')+' · '+trTel(fgDig(a.telefono))+' · '+a.correo,
+    a.sitio_web || ''].filter(Boolean).join('\n');
+}
+async function alRecomendar(id){
+  const a = aliados.find(x=>x.id===id);
+  if(!alPuedeRecomendar(a)){ alert('Sin autorización para recomendarlo.'); return; }
+  const ok = await copiarTexto(alTarjetaContacto(a)), btn = document.getElementById('al-rec-'+id);
+  if(btn){ const t = btn.textContent; btn.textContent = ok ? 'contacto copiado ✓' : 'no se pudo copiar'; setTimeout(()=>{ btn.textContent = t; }, 2500); }
+  const det = document.querySelector('#al-card-'+id+' details.conv'); if(det) det.open = true;
+  alRefForm(id, 'urbakasa_a_aliado');
+}
+function alRefForm(id, sentido){
+  const box = document.getElementById('al-ref-'+id);
+  box.innerHTML = '<div class="mr-resumen" style="display:block;margin-top:8px;">'+
+    '<label style="margin:0;">Sentido</label><select id="al-rs-'+id+'"><option value="urbakasa_a_aliado">Urbakasa recomienda al aliado con un cliente</option><option value="aliado_a_urbakasa">El aliado nos recomienda un cliente</option></select>'+
+    '<label style="margin:6px 0 0;">Cliente</label><input id="al-rc-'+id+'" maxlength="150" placeholder="Nombre o referencia del cliente">'+
+    '<label style="margin:6px 0 0;">Servicio</label><input id="al-rv-'+id+'" maxlength="150" placeholder="Ej. escrituración, nave industrial">'+
+    '<label style="margin:6px 0 0;">Folio relacionado (opcional)</label><input id="al-rf-'+id+'" maxlength="40" placeholder="Requerimiento, terreno o ficha">'+
+    '<label style="margin:6px 0 0;">Comisión (opcional)</label><input id="al-rn-'+id+'" maxlength="300" placeholder="Lo acordado para este referido">'+
+    '<button class="edit-link tr-copiar" style="margin-top:8px;" onclick="alRefGuardar(\''+id+'\')">guardar referido</button> <button class="edit-link" onclick="document.getElementById(\'al-ref-'+id+'\').innerHTML=\'\'">cancelar</button></div>';
+  if(sentido) document.getElementById('al-rs-'+id).value = sentido;
+  document.getElementById('al-rc-'+id).focus();
+}
+async function alRefGuardar(id){
+  const v = k=>document.getElementById('al-r'+k+'-'+id).value.trim();
+  if(!v('c')){ alert('Escribe el cliente.'); return; }
+  const { error } = await client.from('aliados_referidos').insert({ aliado_id: id, sentido: v('s'), cliente: v('c'), servicio: v('v') || null, folio_relacionado: v('f') || null, comision_notas: v('n') || null });
+  if(error){ alert('No se pudo guardar el referido: '+error.message); return; }
+  await loadAll(); renderAll();
+}
+async function alRefEstatus(rid, estatus){
+  const { error } = await client.from('aliados_referidos').update({ estatus }).eq('id', rid);
+  if(error) alert('No se pudo cambiar el estatus: '+error.message);
+  await loadAll(); renderAll();
+}
+
+// ── Alta manual y edición ──
+function alAbrirForm(id){
+  const a = id ? aliados.find(x=>x.id===id) : null;
+  const box = document.getElementById('al-form');
+  const chk = (name, val, label, on)=>'<label class="al-chk"><input type="checkbox" name="'+name+'" value="'+esc(val)+'"'+(on?' checked':'')+'> '+esc(label)+'</label>';
+  box.innerHTML = '<div class="card" style="border:1px solid var(--brass);margin:0 0 18px;">'+
+    '<h3 style="margin-top:0;">'+(a ? 'Editar <em>'+esc(a.folio)+'</em>' : 'Agregar <em>aliado</em>')+'</h3>'+
+    (a ? '' : '<p class="stat-sub" style="margin:0 0 10px;">Para los aliados con los que ya trabajas. El aviso de privacidad queda pendiente hasta que se registre en línea; desde su tarjeta le puedes mandar el enlace.</p>')+
+    '<div class="grid2">'+
+      '<div><label>Tipo</label><select id="alf-tipo" onchange="document.getElementById(\'alf-emp-w\').style.display=this.value===\'empresa\'?\'\':\'none\'"><option value="empresa">Empresa o despacho</option><option value="independiente">Profesional independiente</option></select></div>'+
+      '<div id="alf-emp-w"><label>Empresa o despacho</label><input id="alf-empresa" maxlength="150"></div>'+
+      '<div><label>Nombre del contacto</label><input id="alf-nombre" maxlength="150"></div>'+
+      '<div><label>Cargo</label><input id="alf-cargo" maxlength="100"></div>'+
+      '<div><label>WhatsApp (10 dígitos)</label><input id="alf-tel" inputmode="tel" maxlength="20"></div>'+
+      '<div><label>Correo</label><input id="alf-correo" type="email" maxlength="150"></div>'+
+      '<div><label>Sitio web</label><input id="alf-web" maxlength="200"></div>'+
+      '<div><label>Antigüedad</label><select id="alf-ant"><option value="">—</option><option value="menos_3">Menos de 3 años</option><option value="3_10">3 a 10 años</option><option value="mas_10">Más de 10 años</option></select></div>'+
+    '</div>'+
+    '<label style="margin-top:12px;">Giros y servicios</label><div class="al-giros">'+
+      AL_GIROS.map(gg=>'<div class="al-giro">'+chk('alf-giro', gg[0], gg[1], a && (a.giros||[]).includes(gg[0]))+
+        (AL_SERV[gg[0]] ? '<div class="al-servs">'+AL_SERV[gg[0]].map(s=>chk('alf-serv', s[0], s[1], a && (a.servicios||[]).includes(s[0]))).join('')+'</div>' : '<input id="alf-otro" maxlength="200" placeholder="¿Qué servicio?" style="margin:4px 0 0 22px;width:calc(100% - 22px);">')+'</div>').join('')+
+    '</div>'+
+    '<label style="margin-top:12px;">Estados donde da servicio</label><div class="al-edos">'+
+      chk('alf-edo', 'Todo México', 'Todo México', a && (a.estados||[]).includes('Todo México'))+AL_ESTADOS.map(e=>chk('alf-edo', e, e, a && (a.estados||[]).includes(e))).join('')+'</div>'+
+    '<label style="margin-top:12px;">Descripción</label><textarea id="alf-desc" maxlength="600"></textarea>'+
+    '<div class="grid2">'+
+      '<div><label>Comisión que ofrece por cliente referido</label><input id="alf-cofr" maxlength="300"></div>'+
+      '<div><label>Comisión que le ofrece Urbakasa</label><input id="alf-cacu" maxlength="300"></div>'+
+    '</div>'+
+    '<div style="margin-top:10px;">'+chk('alf-rec', '1', 'Autoriza que lo recomendemos con clientes (acordado en directo)', a ? a.ok_recomendar : true)+chk('alf-ref', '1', 'Le interesa recomendarnos clientes con comisión (acordado en directo)', a ? a.ok_referidos : false)+'</div>'+
+    (a ? '' : '<div class="grid2"><div><label>Estado</label><select id="alf-estado"><option value="aprobado">Aprobado</option><option value="en_revision">En revisión</option><option value="nuevo">Nuevo</option></select></div><div></div></div>')+
+    '<label style="margin-top:10px;">Notas internas</label><textarea id="alf-notas"></textarea>'+
+    '<div class="grid3" style="margin-top:10px;">'+
+      '<div><label>Presentación (PDF, hasta 10 MB)</label><input type="file" id="alf-pres" accept="application/pdf">'+(a && a.archivo_presentacion ? '<p class="stat-sub">Ya tiene una; sube otra solo para reemplazarla.</p>' : '')+'</div>'+
+      '<div><label>CV o semblanza (PDF, hasta 10 MB)</label><input type="file" id="alf-cv" accept="application/pdf">'+(a && a.archivo_cv ? '<p class="stat-sub">Ya tiene uno; sube otro solo para reemplazarlo.</p>' : '')+'</div>'+
+      '<div><label>Fotos de trabajos (JPG o PNG, hasta 6)</label><input type="file" id="alf-fotos" accept="image/jpeg,image/png" multiple>'+(a && (a.fotos||[]).length ? '<p class="stat-sub">Tiene '+a.fotos.length+'; si subes nuevas, reemplazan a las actuales.</p>' : '')+'</div>'+
+    '</div>'+
+    '<p class="fg-alerta" id="alf-error" style="display:none;"></p>'+
+    '<button id="alf-btn" onclick="alGuardarForm('+(a ? '\''+a.id+'\'' : 'null')+')" style="margin-top:12px;">'+(a ? 'Guardar cambios' : 'Agregar aliado')+'</button> '+
+    '<button onclick="document.getElementById(\'al-form\').innerHTML=\'\'" style="margin-top:12px;">Cancelar</button></div>';
+  const set = (k, v)=>{ const el = document.getElementById(k); if(el) el.value = v==null ? '' : v; };
+  if(a){
+    set('alf-tipo', a.tipo_persona); set('alf-empresa', a.empresa); set('alf-nombre', a.nombre_contacto); set('alf-cargo', a.cargo);
+    set('alf-tel', a.telefono); set('alf-correo', a.correo); set('alf-web', a.sitio_web); set('alf-ant', a.antiguedad);
+    set('alf-otro', a.servicios_otro); set('alf-desc', a.descripcion); set('alf-cofr', a.comision_ofrecida); set('alf-cacu', a.comision_acordada); set('alf-notas', a.notas);
+    document.getElementById('alf-emp-w').style.display = a.tipo_persona==='empresa' ? '' : 'none';
+  }
+  // al marcar un servicio se marca su giro
+  box.querySelectorAll('input[name="alf-serv"]').forEach(x=>x.addEventListener('change', ()=>{
+    if(x.checked){ const gg = x.closest('.al-giro').querySelector('input[name="alf-giro"]'); if(gg) gg.checked = true; }
+  }));
+  box.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+async function alGuardarForm(id){
+  const a = id ? aliados.find(x=>x.id===id) : null;
+  const val = k=>document.getElementById(k).value.trim();
+  const marcados = n=>[...document.querySelectorAll('#al-form input[name="'+n+'"]:checked')].map(x=>x.value);
+  const err = document.getElementById('alf-error'), btn = document.getElementById('alf-btn');
+  const fallo = m=>{ err.textContent = m; err.style.display = 'block'; btn.disabled = false; btn.textContent = a ? 'Guardar cambios' : 'Agregar aliado'; };
+  err.style.display = 'none';
+  const pres = document.getElementById('alf-pres').files[0], cv = document.getElementById('alf-cv').files[0], fotos = [...document.getElementById('alf-fotos').files];
+  if(fotos.length > 6) return fallo('Máximo 6 fotos.');
+  for(const f of [pres, cv].filter(Boolean)) if(f.type!=='application/pdf' || f.size > 10*1024*1024) return fallo('La presentación y el CV deben ser PDF de hasta 10 MB.');
+  for(const f of fotos) if(!['image/jpeg','image/png'].includes(f.type) || f.size > 10*1024*1024) return fallo('Las fotos deben ser JPG o PNG de hasta 10 MB.');
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  // archivos: carpeta crm/<uuid>/ con los mismos nombres que usa la página
+  const carpeta = 'crm/'+crypto.randomUUID(), subidos = [];
+  const sube = async (file, nombre)=>{
+    const r = await client.storage.from('aliados-registro').upload(carpeta+'/'+nombre, file, { contentType: file.type });
+    if(r.error) throw new Error('No se pudo subir '+nombre+': '+r.error.message);
+    subidos.push(carpeta+'/'+nombre); return carpeta+'/'+nombre;
+  };
+  let pPres = a ? a.archivo_presentacion : null, pCv = a ? a.archivo_cv : null, pFotos = a ? (a.fotos||[]) : [];
+  try{
+    if(pres) pPres = await sube(pres, 'presentacion.pdf');
+    if(cv) pCv = await sube(cv, 'cv.pdf');
+    if(fotos.length){ pFotos = []; for(let i=0; i<fotos.length; i++) pFotos.push(await sube(fotos[i], 'foto-'+(i+1)+(fotos[i].type==='image/png' ? '.png' : '.jpg'))); }
+  }catch(e){
+    if(subidos.length) await client.storage.from('aliados-registro').remove(subidos);
+    return fallo(e.message);
+  }
+  const p = {
+    tipo_persona: val('alf-tipo'), empresa: val('alf-empresa'), nombre_contacto: val('alf-nombre'), cargo: val('alf-cargo'),
+    telefono: val('alf-tel'), correo: val('alf-correo'), sitio_web: val('alf-web'), antiguedad: val('alf-ant'),
+    giros: marcados('alf-giro'), servicios: marcados('alf-serv').filter(s=>marcados('alf-giro').some(gg=>(AL_SERV[gg]||[]).some(x=>x[0]===s))),
+    servicios_otro: marcados('alf-giro').includes('otro') ? val('alf-otro') : '',
+    estados: marcados('alf-edo'), descripcion: val('alf-desc'), comision_ofrecida: val('alf-cofr'), comision_acordada: val('alf-cacu'),
+    ok_recomendar: marcados('alf-rec').length > 0, ok_referidos: marcados('alf-ref').length > 0, notas: val('alf-notas'),
+    archivo_presentacion: pPres || '', archivo_cv: pCv || '', fotos: pFotos
+  };
+  if(!a) p.estado_revision = val('alf-estado');
+  const { data, error } = a ? await client.rpc('actualizar_aliado_admin', { p_id: a.id, p }) : await client.rpc('registrar_aliado_admin', { p });
+  if(error){
+    if(subidos.length) await client.storage.from('aliados-registro').remove(subidos);
+    return fallo(error.message + (/function|registrar_aliado_admin|actualizar_aliado_admin/.test(error.message) ? ' · Falta correr el SQL v2.23.' : ''));
+  }
+  // si se reemplazaron archivos que subió el CRM, se borran los anteriores
+  if(a){
+    const viejos = [a.archivo_presentacion, a.archivo_cv].concat(a.fotos||[]).filter(x=>x && x.startsWith('crm/') && ![pPres, pCv].concat(pFotos).includes(x));
+    if(viejos.length) await client.storage.from('aliados-registro').remove(viejos);
+  }
+  document.getElementById('al-form').innerHTML = '';
+  await loadAll(); renderAll();
+  const nuevo = aliados.find(x=>x.folio===(data && data.folio));
+  if(nuevo) alIr(nuevo.id);
 }
 
 document.querySelectorAll('.tab').forEach(btn=>{
